@@ -22,6 +22,7 @@ export interface Round {
   theory_p?: number
   p_marked: number
   found_length: number | null
+  found_bits?: string
   time_ms?: number
   shots?: number
   distinct_outcomes?: number
@@ -29,10 +30,19 @@ export interface Round {
   curve?: number[]
 }
 
+export interface Route {
+  bits: string
+  length: number
+  path: Pt[]
+}
+
 export interface Solution {
   qubits: number
   search_space: number
   valid_routes: number
+  engine?: 'qiskit' | 'numpy'
+  /** Missing when the backend is older than the frontend. */
+  routes?: Route[]
   rounds: Round[]
   length: number
   bitstring: string

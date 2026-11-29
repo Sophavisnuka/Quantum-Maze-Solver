@@ -137,6 +137,7 @@ def solve(maze: Maze, shots: int | None = None, engine: GroverEngine | None = No
             "theory_p": math.sin((2 * iterations + 1) * theta) ** 2,
             "p_marked": p_marked,
             "found_length": threshold,
+            "found_bits": format(idx, f"0{n}b"),
             "shots": shots,
             "distinct_outcomes": len(counts),
             "top": [{"bits": b, "count": c, "marked": int(b, 2) in marked_set,
@@ -158,6 +159,12 @@ def solve(maze: Maze, shots: int | None = None, engine: GroverEngine | None = No
         "engine": engine.name,
         "search_space": size,
         "valid_routes": int(np.sum(lengths < INF)),
+        # every bitstring that reaches the exit, for the step-by-step animation
+        "routes": [
+            {"bits": format(int(i), f"0{n}b"), "length": int(lengths[i]),
+             "path": [list(c) for c in _decode(maze, int(i), n)]}
+            for i in np.flatnonzero(lengths < INF)
+        ],
         "rounds": rounds,
         "length": int(lengths[best_idx]),
         "bitstring": format(best_idx, f"0{n}b"),

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { MazeData, Pt } from '../types'
-import { hasOpening } from '../utils/maze'
+import { key } from '../utils/maze'
+import { routePath, wallPath } from '../utils/mazeSvg'
 
 interface Props {
   maze: MazeData
@@ -10,75 +11,45 @@ interface Props {
   onCellClick: (r: number, c: number) => void
 }
 
-// The maze is drawn on a (2H+1) x (2W+1) grid of squares: cell (r, c) is the square at
-// (2r+1, 2c+1), the square between two cells is their doorway, everything else is wall.
-// Game logic only ever sees cells; this is purely how it is drawn.
-const unitOf = ([r, c]: Pt): Pt => [2 * r + 1, 2 * c + 1]
-
-/** Squares covered by a walk: every cell plus the doorway between consecutive cells. */
-function unitsOf(path: Pt[]): Set<string> {
-  const out = new Set<string>()
-  path.forEach((p, i) => {
-    const [y, x] = unitOf(p)
-    out.add(`${y},${x}`)
-    if (i > 0) out.add(`${p[0] + path[i - 1][0] + 1},${p[1] + path[i - 1][1] + 1}`)
-  })
-  return out
-}
-
-function squareKind(maze: MazeData, y: number, x: number): 'cell' | 'door' | 'wall' {
-  const oddY = y % 2 === 1
-  const oddX = x % 2 === 1
-  if (oddY && oddX) return 'cell'
-  if (oddY && !oddX) {
-    // doorway between (r, x/2 - 1) and (r, x/2)
-    const left = x / 2 - 1
-    return left >= 0 && left < maze.width - 1 && hasOpening(maze, [(y - 1) / 2, left], 1) ? 'door' : 'wall'
-  }
-  if (!oddY && oddX) {
-    const above = y / 2 - 1
-    return above >= 0 && above < maze.height - 1 && hasOpening(maze, [above, (x - 1) / 2], 2) ? 'door' : 'wall'
-  }
-  return 'wall'
-}
+// Line maze in an SVG where 1 unit = 1 cell. Walls sit on cell edges, routes are
+// lines through cell centres, and moving one cell is one step.
 
 export default function MazeGrid({ maze, userPath, groverPath, loading, onCellClick }: Props) {
-  const rows = 2 * maze.height + 1
-  const cols = 2 * maze.width + 1
-  const userUnits = useMemo(() => unitsOf(userPath), [userPath])
-  const groverUnits = useMemo(() => unitsOf(groverPath), [groverPath])
-  const [startY, startX] = unitOf(maze.start)
-  const [goalY, goalX] = unitOf(maze.goal)
+  const walls = useMemo(() => wallPath(maze), [maze])
+  const head = userPath[userPath.length - 1] ?? maze.start
 
-  const squares = []
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const kind = squareKind(maze, y, x)
-      let cls = 'u'
-      if (kind === 'wall') cls += ' wall'
-      else if (y === startY && x === startX) cls += ' start'
-      else if (y === goalY && x === goalX) cls += ' goal'
-      else {
-        const k = `${y},${x}`
-        if (userUnits.has(k)) cls += ' user'
-        if (groverUnits.has(k)) cls += ' grover'
-      }
-      squares.push(
-        <div
-          key={`${y}-${x}`}
-          className={cls}
-          onClick={kind === 'cell' ? () => onCellClick((y - 1) / 2, (x - 1) / 2) : undefined}
-        />,
+  const cells = []
+  for (let r = 0; r < maze.height; r++) {
+    for (let c = 0; c < maze.width; c++) {
+      cells.push(
+        <g key={key([r, c])} className="cell" onClick={() => onCellClick(r, c)}>
+          <rect x={c} y={r} width={1} height={1} />
+          <circle cx={c + 0.5} cy={r + 0.5} r={0.05} />
+        </g>,
       )
     }
   }
 
   return (
     <>
-      <div className="maze-wrap" style={{ maxWidth: `${cols * 28}px` }} aria-busy={loading}>
-        <div className={`maze${loading ? ' loading' : ''}`} style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-          {squares}
-        </div>
+      <div className="maze-wrap" style={{ maxWidth: `${maze.width * 40}px` }} aria-busy={loading}>
+        <svg
+          className={`maze${loading ? ' loading' : ''}`}
+          viewBox={`-0.1 -0.1 ${maze.width + 0.2} ${maze.height + 0.2}`}
+          role="img"
+          aria-label={`Maze, ${maze.width} by ${maze.height} cells`}
+        >
+          {cells}
+          <g className="overlay">
+            {/* Grover is wider and underneath, so both stay visible where they overlap */}
+            <path d={routePath(groverPath)} className="route grover" />
+            <path d={routePath(userPath)} className="route user" />
+            <circle cx={maze.start[1] + 0.5} cy={maze.start[0] + 0.5} r={0.22} className="start" />
+            <circle cx={maze.goal[1] + 0.5} cy={maze.goal[0] + 0.5} r={0.22} className="goal" />
+            <circle cx={head[1] + 0.5} cy={head[0] + 0.5} r={0.16} className="head" />
+            <path d={walls} className="walls" />
+          </g>
+        </svg>
         {loading && (
           <div className="maze-loading" role="status">
             <span className="spinner" />
@@ -92,7 +63,7 @@ export default function MazeGrid({ maze, userPath, groverPath, loading, onCellCl
         <span><i style={{ background: 'var(--user)' }} />Your path</span>
         <span><i style={{ background: 'var(--grover)' }} />Grover path</span>
       </div>
-      <p className="hint">Use the arrow keys, or click a neighbouring room, to move one step. Moving back to the room you came from undoes that step; click any room on your path to undo back to it.</p>
+      <p className="hint">Each dot is one step. Use the arrow keys, or click the next dot, to move. Moving back the way you came undoes that step; click any point on your path to undo back to it.</p>
     </>
   )
 }

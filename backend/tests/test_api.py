@@ -43,3 +43,14 @@ def test_solve_matches_classical():
 
 def test_invalid_params_rejected():
     assert client.get("/api/maze", params={"width": 1}).status_code == 422
+
+
+def test_solve_lists_every_valid_route_for_the_animation():
+    body = client.get("/api/solve", params={"width": 8, "height": 6, "seed": 1, "max_qubits": 8}).json()
+    routes = {r["bits"]: r for r in body["routes"]}
+    assert len(routes) == body["valid_routes"]
+    for r in routes.values():
+        assert len(r["path"]) - 1 == r["length"]
+    for rd in body["rounds"]:
+        if rd["found_length"] is not None:
+            assert routes[rd["found_bits"]]["length"] == rd["found_length"]
