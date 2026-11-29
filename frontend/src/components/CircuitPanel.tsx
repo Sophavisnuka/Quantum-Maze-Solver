@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import type { Solution } from '../types'
 import { CircuitView, Histogram, ProbCurve } from './Charts'
+import CircuitAnimation from './CircuitAnimation'
+import { explainHistogram } from '../utils/histogram'
 
 interface Props {
   solution: Solution
@@ -8,8 +11,10 @@ interface Props {
 }
 
 export default function CircuitPanel({ solution, roundIdx, onRoundChange }: Props) {
+  const [watching, setWatching] = useState(false)
   const rd = solution.rounds[Math.min(roundIdx, solution.rounds.length - 1)]
   if (!rd) return null
+  const meaning = explainHistogram(solution, rd)
 
   return (
     <div className="panel">
@@ -25,7 +30,10 @@ export default function CircuitPanel({ solution, roundIdx, onRoundChange }: Prop
             ))}
           </select>
         </label>
+        <button className="primary" onClick={() => setWatching(true)}>▶ Watch circuit</button>
       </div>
+
+      {watching && <CircuitAnimation solution={solution} round={rd} onClose={() => setWatching(false)} />}
 
       <h3>Circuit ({solution.qubits} qubits)</h3>
       <p className="hint" style={{ textAlign: 'left' }}>
@@ -45,6 +53,15 @@ export default function CircuitPanel({ solution, roundIdx, onRoundChange }: Prop
             {rd.theory_p != null && <> vs theory {(rd.theory_p * 100).toFixed(1)}%</>}.
           </p>
           <Histogram bars={rd.top} shots={rd.shots} />
+          {meaning && (
+            <details className="explain">
+              <summary>What do these numbers mean?</summary>
+              <p>{meaning.row}</p>
+              <p>{meaning.expected}</p>
+              <p>{meaning.distinct}</p>
+              <p>Rounds differ because each one marks fewer routes. The same shots are split among fewer bitstrings, so each marked bar gets taller.</p>
+            </details>
+          )}
         </>
       )}
 

@@ -114,7 +114,8 @@ export function useMazeGame() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const dir = ARROWS[e.key]
-      if (dir === undefined || busy) return
+      // an open dialog (the Grover animation) owns the keyboard
+      if (dir === undefined || busy || document.querySelector('dialog[open]')) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return
       e.preventDefault()

@@ -5,8 +5,21 @@ export interface Bar {
   length: number | null
 }
 
+interface CircuitProps {
+  qubits: number
+  iterations: number
+  /** For the animation: columns lit now (0 = H, 1 = oracle, 2 = H, 3 = diffuser, 4 = H, 5 = measure). */
+  lit?: number[]
+  /** Last column built so far; later ones are faded out. */
+  reached?: number
+  repeatLabel?: string
+  /** Measured bitstring (q0 rightmost), written at the end of each wire. */
+  bits?: string
+}
+
 /** Grover circuit drawn from its structure: H, then (oracle, H, diffuser, H) x k, then measure. */
-export function CircuitView({ qubits, iterations }: { qubits: number; iterations: number }) {
+export function CircuitView({ qubits, iterations, lit = [], reached = 5, repeatLabel, bits }: CircuitProps) {
+  const col = (i: number) => `c-col${lit.includes(i) ? ' lit' : ''}${i > reached ? ' pending' : ''}`
   const gap = qubits > 14 ? 16 : 22
   const top = 34
   const left = 44
@@ -37,18 +50,21 @@ export function CircuitView({ qubits, iterations }: { qubits: number; iterations
             <text x={left - 8} y={y(i) + 4} textAnchor="end" className="c-small">q{i}</text>
           </g>
         ))}
-        {hGates(colX[0])}
+        <g className={col(0)}>{hGates(colX[0])}</g>
         <rect x={colX[1] - 38} y={top - 22} width={colX[4] - colX[1] + 76} height={wireBottom - top + gap + 16} rx={6} className="c-repeat" />
-        <text x={colX[1] - 32} y={top - 8} className="c-small">repeat × {iterations}</text>
-        {box(colX[1], 52, 'Oracle', 'c-oracle')}
-        {hGates(colX[2])}
-        {box(colX[3], 62, 'Diffuser', 'c-diff')}
-        {hGates(colX[4])}
+        <text x={colX[1] - 32} y={top - 8} className="c-small">repeat × {iterations}{repeatLabel ? ` · ${repeatLabel}` : ''}</text>
+        <g className={col(1)}>{box(colX[1], 52, 'Oracle', 'c-oracle')}</g>
+        <g className={col(2)}>{hGates(colX[2])}</g>
+        <g className={col(3)}>{box(colX[3], 62, 'Diffuser', 'c-diff')}</g>
+        <g className={col(4)}>{hGates(colX[4])}</g>
         {Array.from({ length: qubits }, (_, i) => (
-          <g key={`m${i}`}>
+          <g key={`m${i}`} className={col(5)}>
             <rect x={endX - 9} y={y(i) - gap / 2 + 3} width={18} height={gap - 6} rx={2} className="c-meas" />
             {gap >= 20 && <text x={endX} y={y(i) + 4} textAnchor="middle" className="c-small">M</text>}
           </g>
+        ))}
+        {bits && Array.from({ length: qubits }, (_, i) => (
+          <text key={`b${i}`} x={endX + 40} y={y(i) + 4} textAnchor="middle" className="c-bit">{bits[bits.length - 1 - i]}</text>
         ))}
       </svg>
     </div>
@@ -56,8 +72,9 @@ export function CircuitView({ qubits, iterations }: { qubits: number; iterations
 }
 
 /** Bars of measurement counts; marked (valid, shorter) routes are highlighted. */
-export function Histogram({ bars, shots }: { bars: Bar[]; shots: number }) {
-  const max = Math.max(1, ...bars.map((b) => b.count))
+export function Histogram({ bars, shots, scale }: { bars: Bar[]; shots: number; scale?: number }) {
+  // `scale` fixes the full width, so bars can visibly grow while shots are collected
+  const max = scale ?? Math.max(1, ...bars.map((b) => b.count))
   return (
     <div className="hist">
       {bars.map((b) => (

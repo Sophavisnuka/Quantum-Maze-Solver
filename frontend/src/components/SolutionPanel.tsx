@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { MazeData, Solution } from '../types'
 import { fmtTime } from '../utils/format'
+import GroverAnimation from './GroverAnimation'
 
 interface Props {
   solution: Solution
@@ -7,9 +9,17 @@ interface Props {
 }
 
 export default function SolutionPanel({ solution, maze }: Props) {
+  const [watching, setWatching] = useState(false)
+
   return (
     <div className="panel">
       <h2>Grover search result</h2>
+      {solution.routes && (
+        <button className="primary watch" onClick={() => setWatching(true)}>▶ Watch how Grover found it</button>
+      )}
+      {watching && solution.routes && (
+        <GroverAnimation solution={solution} routes={solution.routes} maze={maze} onClose={() => setWatching(false)} />
+      )}
       <div className="stats">
         <div className="stat"><b>{solution.qubits}</b><span>qubits</span></div>
         <div className="stat"><b>{solution.search_space.toLocaleString()}</b><span>candidate routes (2^n)</span></div>
