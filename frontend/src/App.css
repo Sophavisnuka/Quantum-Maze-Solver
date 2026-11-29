@@ -10,7 +10,7 @@ button:disabled { opacity: .5; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 
 .maze-wrap { position: relative; width: 100%; margin: 0 auto 16px; }
-.maze { display: grid; width: 100%; user-select: none; background: #fff; transition: opacity .15s; }
+.maze { display: block; width: 100%; height: auto; user-select: none; transition: opacity .15s; }
 .maze.loading { opacity: .35; pointer-events: none; }
 .maze-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; color: var(--text); }
 .spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
@@ -25,14 +25,18 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .steps dt { color: var(--muted); font-size: .8rem; }
 .steps dd { margin: 2px 0 0; font-size: 1.1rem; font-weight: 600; }
 .steps dd.big { font-size: 1.6rem; color: var(--user); }
-/* walls, doorways and rooms are all the same size */
-.u { aspect-ratio: 1; background: #fff; cursor: pointer; }
-.u.wall { background: #000; cursor: default; }
-.u.user { background: var(--user); }
-.u.grover { background: var(--grover); }
-.u.user.grover { background: linear-gradient(135deg, var(--user) 50%, var(--grover) 50%); }
-.u.start { background: var(--start); }
-.u.goal { background: var(--goal); }
+/* line maze: invisible cells for clicking, a faint dot per step */
+.cell { cursor: pointer; }
+.cell rect { fill: transparent; }
+.cell circle { fill: var(--border); }
+.overlay { pointer-events: none; }
+.walls { fill: none; stroke: var(--wall); stroke-width: .12; stroke-linecap: square; }
+.route { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.route.user { stroke: var(--user); stroke-width: .12; }
+.route.grover { stroke: var(--grover); stroke-width: .3; }
+.start { fill: var(--start); }
+.goal { fill: var(--goal); }
+.head { fill: var(--user); }
 
 .status { text-align: center; min-height: 1.6em; margin-bottom: 16px; font-weight: 600; }
 .status.ok { color: var(--ok); }
@@ -100,3 +104,56 @@ code { color: #a16207; }
   .layout { grid-template-columns: 1fr; }
   .sidebar { position: static; order: -1; }
 }
+
+/* ---- Grover animation dialog ---- */
+.watch { margin-bottom: 14px; }
+.anim { width: min(980px, 96vw); max-height: 94vh; border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; color: var(--text); background: var(--bg); }
+.anim::backdrop { background: rgb(10 12 20 / .55); }
+.anim header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.anim h2 { margin: 0; font-size: 1.1rem; }
+.anim-caption { min-height: 4.5em; margin: 10px 0; }
+.anim-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 20px; align-items: center; }
+.anim-body .maze { max-height: 46vh; }
+.anim-chart { width: 100%; height: auto; display: block; }
+.anim-chart rect { transition: y .35s, height .35s; }
+.anim-chart .marked { fill: var(--grover); }
+.anim-chart .other { fill: var(--muted); }
+.anim-chart .picked { stroke: var(--text); stroke-width: 3; }
+.anim-chart .axis { stroke: var(--text); stroke-width: 1; }
+.anim-chart .mean { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.anim-chart text { fill: var(--muted); font-size: 12px; }
+.anim-meter { display: flex; align-items: center; gap: 10px; margin: 12px 0; font-size: .85rem; }
+.anim-meter div { flex: 1; height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; }
+.anim-meter i { display: block; height: 100%; background: var(--grover); transition: width .35s; }
+.anim-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.anim-note { color: var(--muted); font-size: .8rem; margin: 10px 0 0; }
+@media (max-width: 700px) { .anim-body { grid-template-columns: 1fr; } }
+.anim .route.draw { stroke-dasharray: 1; animation: draw-route linear both; }
+@keyframes draw-route { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.anim-maze { margin: 0; }
+.anim-maze figcaption { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 6px; color: var(--muted); font-size: .8rem; }
+.anim-maze figcaption i { display: inline-block; width: 16px; height: 4px; margin-right: 5px; vertical-align: middle; background: var(--grover); }
+.anim-maze figcaption i.best { background: var(--user); }
+.anim .walker { transition: opacity .4s; }
+.anim .route.trail { stroke-dasharray: 1; transition-property: stroke-dashoffset, stroke-width; transition-timing-function: linear; }
+.anim .route.head-dot { stroke-width: .28; stroke-dasharray: 0 2; transition-property: stroke-dashoffset; transition-timing-function: linear; }
+.anim .route.best { stroke: var(--user); stroke-width: .1; }
+.anim-slider { flex: 1; min-width: 260px; }
+.anim-slider input { display: block; width: 100%; margin: 0; accent-color: var(--accent); }
+.anim-marks { position: relative; height: 24px; }
+.anim-marks button { position: absolute; top: 2px; transform: translateX(-50%); padding: 0 5px; font-size: .72rem; line-height: 1.6; white-space: nowrap; }
+.anim-marks button:first-child { transform: translateX(-8px); }
+.anim-marks button:last-child { transform: translateX(calc(-100% + 8px)); }
+.anim-marks button.current { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+/* ---- circuit animation ---- */
+.anim .circuit { max-width: 100%; max-height: 48vh; margin: 0 auto; }
+.c-col { transition: opacity .3s; }
+.c-col.pending { opacity: .12; }
+.c-col.lit rect { stroke: var(--user); stroke-width: 2.5; fill: color-mix(in srgb, var(--grover) 55%, var(--panel)); }
+.c-bit { fill: var(--text); font-size: 12px; font-weight: 700; }
+.anim.with-hist .circuit { max-height: 24vh; min-width: 0; }
+.anim-hist h3 { margin: 10px 0 6px; font-size: .9rem; }
+.anim-hist .hist { gap: 2px; font-size: .8rem; }
+.anim-hist .hist-row { font-size: .78rem; }
+.anim-hist .hist-bar { transition: width .6s; }
