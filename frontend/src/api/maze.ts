@@ -1,4 +1,4 @@
-import type { MazeData, Solution } from '../types'
+import type { MazeData, Shape, Solution } from '../types'
 import { apiGet } from './client'
 
 interface MazeParams {
@@ -6,10 +6,11 @@ interface MazeParams {
   height: number
   seed: number
   maxQubits: number
+  shape: Shape
 }
 
-const query = ({ width, height, seed, maxQubits }: MazeParams) =>
-  `width=${width}&height=${height}&seed=${seed}&max_qubits=${maxQubits}`
+const query = ({ width, height, seed, maxQubits, shape }: MazeParams) =>
+  `width=${width}&height=${height}&seed=${seed}&max_qubits=${maxQubits}&shape=${shape}`
 
 export const fetchMaze = (p: MazeParams) => apiGet<MazeData>(`/api/maze?${query(p)}`)
 

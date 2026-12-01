@@ -2,11 +2,20 @@ import type { Bar } from './components/Charts'
 
 export type Pt = [number, number]
 
+export type Shape = 'rectangle' | 'star' | 'circle' | 'butterfly'
+
 export interface MazeData {
   width: number
   height: number
+  /** Missing when the backend is older than the frontend (it then sends a rectangle). */
+  shape?: Shape
   seed: number
-  /** cells[r][c]: open sides as bits N=1, E=2, S=4, W=8 (a missing bit is a wall). */
+  /** Added by the frontend: the seed and qubit limit this maze was requested with. */
+  request?: { seed: number; maxQubits: number }
+  /**
+   * cells[r][c]: open sides as bits N=1, E=2, S=4, W=8 (a missing bit is a wall).
+   * 0 means the cell is outside the maze's shape.
+   */
   cells: number[][]
   start: Pt // [row, col]
   goal: Pt // [row, col]
