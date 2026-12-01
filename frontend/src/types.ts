@@ -49,7 +49,7 @@ export interface Solution {
   qubits: number
   search_space: number
   valid_routes: number
-  engine?: 'qiskit' | 'numpy'
+  engine?: 'qiskit'
   /** Missing when the backend is older than the frontend. */
   routes?: Route[]
   rounds: Round[]
