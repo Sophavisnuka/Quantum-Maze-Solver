@@ -39,11 +39,13 @@ export default function App() {
 
         <aside className="sidebar">
           <SettingsPanel
+            shape={game.shape}
             size={game.size}
             sizeIdx={game.sizeIdx}
             maxQubits={game.maxQubits}
             busy={game.busy}
             loading={game.loadingMaze}
+            onShapeChange={game.changeShape}
             onSizeChange={game.changeSize}
             onQubitsChange={game.setMaxQubits}
             onRegenerate={game.regenerate}

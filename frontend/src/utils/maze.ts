@@ -11,6 +11,9 @@ export const DIRS: Pt[] = [[-1, 0], [0, 1], [1, 0], [0, -1]]
 
 export const hasOpening = (maze: MazeData, [r, c]: Pt, dir: number) => ((maze.cells[r]?.[c] ?? 0) & (1 << dir)) !== 0
 
+/** Every cell of a maze has at least one opening, so a closed box is outside its shape. */
+export const inShape = (maze: MazeData, [r, c]: Pt) => (maze.cells[r]?.[c] ?? 0) !== 0
+
 /** The neighbouring cell in direction `dir`, or null when a wall is in the way. */
 export function neighbour(maze: MazeData, from: Pt, dir: number): Pt | null {
   if (!hasOpening(maze, from, dir)) return null

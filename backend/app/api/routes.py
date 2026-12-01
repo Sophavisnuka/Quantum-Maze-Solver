@@ -18,10 +18,11 @@ def health_check():
 
 @router.get("/maze", response_model=MazeResponse)
 def get_maze(p: MazeQuery):
-    maze = maze_service.build_maze(p.width, p.height, p.seed, p.max_qubits)
+    maze = maze_service.build_maze(p.width, p.height, p.seed, p.max_qubits, p.shape)
     return {
         "width": p.width,
         "height": p.height,
+        "shape": maze.shape,
         "seed": maze.seed,
         "cells": maze.open_masks(),
         "start": list(maze.start),
@@ -33,4 +34,4 @@ def get_maze(p: MazeQuery):
 
 @router.get("/solve")
 def solve_maze(p: MazeQuery):
-    return maze_service.solve_maze(p.width, p.height, p.seed, p.max_qubits)
+    return maze_service.solve_maze(p.width, p.height, p.seed, p.max_qubits, p.shape)

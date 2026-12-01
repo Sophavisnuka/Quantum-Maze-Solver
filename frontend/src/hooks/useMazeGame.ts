@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchMaze, fetchSolution } from '../api/maze'
-import { DEFAULT_SIZE_INDEX, SIZES } from '../config'
-import type { MazeData, Pt, Solution, Verdict } from '../types'
+import { SHAPES } from '../config'
+import type { MazeData, Pt, Shape, Solution, Verdict } from '../types'
 import { DIRS, key, neighbour, randomSeed, samePoint } from '../utils/maze'
 
 // Arrow key -> index into DIRS (N, E, S, W)
@@ -13,8 +13,9 @@ const ARROWS: Record<string, number> = {
 }
 
 export function useMazeGame() {
-  const [sizeIdx, setSizeIdx] = useState(DEFAULT_SIZE_INDEX)
-  const [maxQubits, setMaxQubits] = useState(SIZES[DEFAULT_SIZE_INDEX].q)
+  const [shape, setShape] = useState<Shape>('rectangle')
+  const [sizeIdx, setSizeIdx] = useState(SHAPES.rectangle.defaultSize)
+  const [maxQubits, setMaxQubits] = useState(SHAPES.rectangle.sizes[SHAPES.rectangle.defaultSize].q)
   const [seed, setSeed] = useState(randomSeed)
   const [maze, setMaze] = useState<MazeData | null>(null)
   const [path, setPath] = useState<Pt[]>([])
@@ -30,17 +31,18 @@ export function useMazeGame() {
   // Which request the current maze answers; differs from `requestKey` while a new one loads.
   const [loadedKey, setLoadedKey] = useState('')
 
-  const size = SIZES[sizeIdx]
-  const requestKey = `${size.w}x${size.h}:${seed}:${maxQubits}`
+  const size = SHAPES[shape].sizes[sizeIdx]
+  const requestKey = `${shape}:${size.w}x${size.h}:${seed}:${maxQubits}`
   const loadingMaze = loadedKey !== requestKey
 
-  // Load a new maze whenever the size, seed or qubit limit changes.
+  // Load a new maze whenever the shape, size, seed or qubit limit changes.
   useEffect(() => {
     let cancelled = false
-    fetchMaze({ width: size.w, height: size.h, seed, maxQubits })
+    fetchMaze({ width: size.w, height: size.h, seed, maxQubits, shape })
       .then((m) => {
         if (cancelled) return
-        setMaze(m)
+        // remember what was asked for: /api/solve repeats the same search to get the same maze
+        setMaze({ ...m, request: { seed, maxQubits } })
         setPath([m.start])
         setStepsTaken(0)
         setStepsBack(0)
@@ -58,7 +60,7 @@ export function useMazeGame() {
     return () => {
       cancelled = true
     }
-  }, [size.w, size.h, seed, maxQubits, requestKey])
+  }, [shape, size.w, size.h, seed, maxQubits, requestKey])
 
   const userSet = useMemo(() => new Set(path.map(key)), [path])
   const groverPath = useMemo<Pt[]>(
@@ -131,7 +133,12 @@ export function useMazeGame() {
     setBusy(true)
     setError('')
     try {
-      const s = await fetchSolution({ width: maze.width, height: maze.height, seed: maze.seed, maxQubits })
+      const s = await fetchSolution({
+        width: maze.width,
+        height: maze.height,
+        ...(maze.request ?? { seed: maze.seed, maxQubits }),
+        shape: maze.shape ?? 'rectangle',
+      })
       setSolution(s)
       setRoundIdx(Math.max(0, s.rounds.length - 1)) // show the final round by default
       return s
@@ -185,17 +192,25 @@ export function useMazeGame() {
 
   const changeSize = (i: number) => {
     setSizeIdx(i)
-    setMaxQubits(SIZES[i].q)
+    setMaxQubits(SHAPES[shape].sizes[i].q)
+  }
+
+  // Each shape has its own sizes, so switching shape also resets size and qubit limit.
+  const changeShape = (next: Shape) => {
+    const { sizes, defaultSize } = SHAPES[next]
+    setShape(next)
+    setSizeIdx(defaultSize)
+    setMaxQubits(sizes[defaultSize].q)
   }
 
   const regenerate = () => setSeed(randomSeed())
 
   return {
     // state
-    size, sizeIdx, maxQubits, maze, solution, roundIdx, busy, loadingMaze, error, verdict, path, groverPath,
+    shape, size, sizeIdx, maxQubits, maze, solution, roundIdx, busy, loadingMaze, error, verdict, path, groverPath,
     stepsTaken,
     stepsBack,
     // actions
-    onCellClick, solve, checkPath, resetPath, changeSize, setMaxQubits, setRoundIdx, regenerate,
+    onCellClick, solve, checkPath, resetPath, changeShape, changeSize, setMaxQubits, setRoundIdx, regenerate,
   }
 }
