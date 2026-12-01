@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { MazeData, Pt } from '../types'
-import { key } from '../utils/maze'
+import { inShape, key } from '../utils/maze'
 import { routePath, wallPath } from '../utils/mazeSvg'
 
 interface Props {
@@ -21,6 +21,7 @@ export default function MazeGrid({ maze, userPath, groverPath, loading, onCellCl
   const cells = []
   for (let r = 0; r < maze.height; r++) {
     for (let c = 0; c < maze.width; c++) {
+      if (!inShape(maze, [r, c])) continue
       cells.push(
         <g key={key([r, c])} className="cell" onClick={() => onCellClick(r, c)}>
           <rect x={c} y={r} width={1} height={1} />
@@ -32,7 +33,7 @@ export default function MazeGrid({ maze, userPath, groverPath, loading, onCellCl
 
   return (
     <>
-      <div className="maze-wrap" style={{ maxWidth: `${maze.width * 40}px` }} aria-busy={loading}>
+      <div className="maze-wrap" style={{ maxWidth: `min(${maze.width * 40}px, ${(85 * maze.width) / maze.height}vh)` }} aria-busy={loading}>
         <svg
           className={`maze${loading ? ' loading' : ''}`}
           viewBox={`-0.1 -0.1 ${maze.width + 0.2} ${maze.height + 0.2}`}
@@ -44,8 +45,8 @@ export default function MazeGrid({ maze, userPath, groverPath, loading, onCellCl
             {/* Grover is wider and underneath, so both stay visible where they overlap */}
             <path d={routePath(groverPath)} className="route grover" />
             <path d={routePath(userPath)} className="route user" />
-            <circle cx={maze.start[1] + 0.5} cy={maze.start[0] + 0.5} r={0.22} className="start" />
-            <circle cx={maze.goal[1] + 0.5} cy={maze.goal[0] + 0.5} r={0.22} className="goal" />
+            <circle cx={maze.start[1] + 0.5} cy={maze.start[0] + 0.5} r={0.34} className="start" />
+            <circle cx={maze.goal[1] + 0.5} cy={maze.goal[0] + 0.5} r={0.34} className="goal" />
             <circle cx={head[1] + 0.5} cy={head[0] + 0.5} r={0.16} className="head" />
             <path d={walls} className="walls" />
           </g>
@@ -60,7 +61,7 @@ export default function MazeGrid({ maze, userPath, groverPath, loading, onCellCl
       <div className="legend">
         <span><i style={{ background: 'var(--start)' }} />Start</span>
         <span><i style={{ background: 'var(--goal)' }} />Exit</span>
-        <span><i style={{ background: 'var(--user)' }} />Your path</span>
+        <span><i style={{ background: 'var(--user)' }} />You and your path</span>
         <span><i style={{ background: 'var(--grover)' }} />Grover path</span>
       </div>
       <p className="hint">Each dot is one step. Use the arrow keys, or click the next dot, to move. Moving back the way you came undoes that step; click any point on your path to undo back to it.</p>

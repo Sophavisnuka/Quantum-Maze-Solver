@@ -13,7 +13,8 @@ class HealthResponse(BaseModel):
 class MazeResponse(BaseModel):
     width: int
     height: int
-    seed: int  # effective seed - pass it back to /api/solve
+    shape: str
+    seed: int  # the seed the search settled on (solve with the same parameters as /api/maze)
     cells: list[list[int]]  # cells[r][c]: open sides as bits N=1, E=2, S=4, W=8
     start: list[int]  # [row, col]
     goal: list[int]  # [row, col]

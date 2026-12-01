@@ -20,17 +20,17 @@ class ServerBusyError(RuntimeError):
     """Too many solves already running."""
 
 
-def build_maze(width: int, height: int, seed: int, max_qubits: int) -> Maze:
+def build_maze(width: int, height: int, seed: int, max_qubits: int, shape: str) -> Maze:
     t0 = time.perf_counter()
-    maze = generate_maze(width, height, seed, max_qubits)
-    log.info("[maze] %dx%d seed=%d cap=%d -> needs %d qubits, generated in %.0f ms",
-             width, height, seed, max_qubits, maze.qubits_needed(), (time.perf_counter() - t0) * 1000)
+    maze = generate_maze(width, height, seed, max_qubits, shape)
+    log.info("[maze] %s %dx%d seed=%d cap=%d -> needs %d qubits, generated in %.0f ms",
+             shape, width, height, seed, max_qubits, maze.qubits_needed(), (time.perf_counter() - t0) * 1000)
     return maze
 
 
-def solve_maze(width: int, height: int, seed: int, max_qubits: int) -> dict:
+def solve_maze(width: int, height: int, seed: int, max_qubits: int, shape: str) -> dict:
     t0 = time.perf_counter()
-    maze = build_maze(width, height, seed, max_qubits)
+    maze = build_maze(width, height, seed, max_qubits, shape)
     if not _solve_slots.acquire(timeout=settings.solve_wait_seconds):
         raise ServerBusyError("The solver is busy with another request. Try again shortly.")
     try:
