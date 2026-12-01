@@ -10,17 +10,22 @@ interface Props {
   onReset: () => void
 }
 
-export default function ActionsPanel({ ready, busy, onCheck, onReset }: Props) {
+// One button: Check Path until the path has been checked, then Reset Path.
+export default function ActionsPanel({ ready, busy, verdict, onCheck, onReset }: Props) {
   const disabled = !ready || busy
+  const checked = verdict !== null
 
   return (
     <div className="actions">
-      <button className="btn primary" onClick={onCheck} disabled={disabled}>
-        {busy ? <><span className="spinner small" />Running Grover…</> : <><Icon name="check" />Check Path</>}
-      </button>
-      <button className="btn outline" onClick={onReset} disabled={disabled}>
-        <Icon name="undo" />Reset Path
-      </button>
+      {checked ? (
+        <button className="btn outline" onClick={onReset} disabled={disabled}>
+          <Icon name="undo" />Reset Path
+        </button>
+      ) : (
+        <button className="btn primary" onClick={onCheck} disabled={disabled}>
+          {busy ? <><span className="spinner small" />Running Grover…</> : <><Icon name="check" />Check Path</>}
+        </button>
+      )}
     </div>
   )
 }

@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import type { MazeData, Pt } from '../types'
 import { inShape, key } from '../utils/maze'
 import { routePath, wallPath } from '../utils/mazeSvg'
-import { Card, Icon } from './ui'
+import { Card } from './ui'
 
 interface Props {
   maze: MazeData
@@ -13,34 +13,9 @@ interface Props {
   controls?: ReactNode // settings, steps and actions shown above the maze
 }
 
-const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3]
-
 export default function MazeGrid({ maze, userPath, groverPath, loading, onCellClick, controls }: Props) {
   const walls = useMemo(() => wallPath(maze), [maze])
   const head = userPath[userPath.length - 1] ?? maze.start
-  const viewport = useRef<HTMLDivElement>(null)
-  const [zoomIdx, setZoomIdx] = useState(0)
-  const zoom = ZOOMS[zoomIdx]
-
-  // Keep the point in the middle of the view in the middle while zooming.
-  const setZoom = (next: number) => {
-    const el = viewport.current
-    const i = Math.max(0, Math.min(ZOOMS.length - 1, next))
-    if (!el || i === zoomIdx) return setZoomIdx(i)
-    const ratio = ZOOMS[i] / zoom
-    const cx = (el.scrollLeft + el.clientWidth / 2) * ratio
-    const cy = (el.scrollTop + el.clientHeight / 2) * ratio
-    setZoomIdx(i)
-    requestAnimationFrame(() => el.scrollTo(cx - el.clientWidth / 2, cy - el.clientHeight / 2))
-  }
-  const center = () => {
-    const el = viewport.current
-    if (el) el.scrollTo({ left: (el.scrollWidth - el.clientWidth) / 2, top: (el.scrollHeight - el.clientHeight) / 2, behavior: 'smooth' })
-  }
-  const resetView = () => {
-    setZoomIdx(0)
-    requestAnimationFrame(() => viewport.current?.scrollTo(0, 0))
-  }
 
   const cells = []
   for (let r = 0; r < maze.height; r++) {
@@ -63,13 +38,6 @@ export default function MazeGrid({ maze, userPath, groverPath, loading, onCellCl
         <span><i className="line" style={{ background: 'var(--user)' }} />Your path</span>
         <span><i className="line thick" style={{ background: 'var(--grover)' }} />Grover's shortest path</span>
       </div>
-      <div className="toolbar" role="toolbar" aria-label="Maze view">
-        <button className="icon-btn" onClick={() => setZoom(zoomIdx + 1)} disabled={zoomIdx === ZOOMS.length - 1} title="Zoom in" aria-label="Zoom in"><Icon name="zoomIn" /></button>
-        <button className="icon-btn" onClick={() => setZoom(zoomIdx - 1)} disabled={zoomIdx === 0} title="Zoom out" aria-label="Zoom out"><Icon name="zoomOut" /></button>
-        <button className="icon-btn" onClick={center} disabled={zoomIdx === 0} title="Center maze" aria-label="Center maze"><Icon name="center" /></button>
-        <button className="icon-btn" onClick={resetView} title="Reset view" aria-label="Reset view"><Icon name="reset" /></button>
-        <span className="zoom-level">{Math.round(zoom * 100)}%</span>
-      </div>
     </div>
   )
 
@@ -77,10 +45,10 @@ export default function MazeGrid({ maze, userPath, groverPath, loading, onCellCl
     <Card title="Maze Explorer" icon="route" actions={toolbar} className="maze-card">
       {controls}
       <div className="maze-stage">
-        <div className="maze-viewport" ref={viewport}>
+        <div className="maze-viewport">
           <div
             className="maze-wrap"
-            style={{ width: `min(${zoom * 100}%, ${zoom * maze.width * 64}px, ${(zoom * 78 * maze.width) / maze.height}vh)` }}
+            style={{ width: `min(100%, ${maze.width * 64}px, ${(78 * maze.width) / maze.height}vh)` }}
             aria-busy={loading}
           >
             <svg
