@@ -1,4 +1,5 @@
 import type { Verdict } from '../types'
+import { Icon } from './ui'
 
 interface Props {
   ready: boolean
@@ -6,25 +7,25 @@ interface Props {
   error: string
   verdict: Verdict | null
   onCheck: () => void
-  onSolve: () => void
   onReset: () => void
 }
 
-export default function ActionsPanel({ ready, busy, error, verdict, onCheck, onSolve, onReset }: Props) {
+// One button: Check Path until the path has been checked, then Reset Path.
+export default function ActionsPanel({ ready, busy, verdict, onCheck, onReset }: Props) {
   const disabled = !ready || busy
+  const checked = verdict !== null
+
   return (
-    <div className="panel side-panel">
-      <h2>Actions</h2>
-      <div className="actions">
-        <button className="primary" onClick={onCheck} disabled={disabled}>
-          {busy ? 'Running Grover…' : 'Check my path'}
+    <div className="actions">
+      {checked ? (
+        <button className="btn outline" onClick={onReset} disabled={disabled}>
+          <Icon name="undo" />Reset Path
         </button>
-        <button onClick={onSolve} disabled={disabled}>Solve with Grover</button>
-        <button onClick={onReset} disabled={disabled}>Reset path</button>
-      </div>
-      <div className={`status ${verdict ? (verdict.ok ? 'ok' : 'bad') : error ? 'bad' : ''}`}>
-        {error || verdict?.text}
-      </div>
+      ) : (
+        <button className="btn primary" onClick={onCheck} disabled={disabled}>
+          {busy ? <><span className="spinner small" />Running Grover…</> : <><Icon name="check" />Check Path</>}
+        </button>
+      )}
     </div>
   )
 }

@@ -12,16 +12,13 @@ interface Props {
 
 const MAX_ROUTE_BARS = 6
 const SPEEDS = [0.5, 1, 2, 4]
-/** One colour per charted route, shared by its bar and its line on the maze. */
-const COLORS = ['#e8a400', '#d946ef', '#0ea5e9', '#16a34a', '#f97316', '#8b5cf6']
+const COLORS = ['#ff4d00', '#0a0a0a', '#8a8a8a', '#ffa070', '#404040', '#c4c4c4']
 const UNIT = 1000 // slider length of one round
 
 export default function GroverAnimation({ solution, routes, maze, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const frames = useMemo(() => buildFrames(solution, routes), [solution, routes])
   const walls = useMemo(() => wallPath(maze), [maze])
-  // Chart the routes that get measured plus the shortest others, in bitstring order
-  // so their position does not give away which is shortest.
   const bars = useMemo(() => {
     const found = new Set(solution.rounds.map((r) => r.found_bits))
     return [...routes]
@@ -127,7 +124,6 @@ export default function GroverAnimation({ solution, routes, maze, onClose }: Pro
               <button
                 key={m.label}
                 className={index === m.index ? 'current' : ''}
-                // 8px is half the slider thumb, so the label sits under it
                 style={{ left: `calc(${m.at * 100}% + ${8 - m.at * 16}px)` }}
                 onClick={() => go(m.index)}
               >
@@ -137,9 +133,6 @@ export default function GroverAnimation({ solution, routes, maze, onClose }: Pro
           </div>
         </div>
       </div>
-      <p className="anim-note">
-        A visualisation of the maths behind this solve. A real quantum computer cannot show its amplitudes while running; only the measurement is visible.
-      </p>
     </dialog>
   )
 }
