@@ -64,4 +64,6 @@ export interface Solution {
 export interface Verdict {
   ok: boolean
   text: string
+  /** Shortest route with no backward steps. */
+  perfect?: boolean
 }
