@@ -14,9 +14,9 @@ class MazeResponse(BaseModel):
     width: int
     height: int
     shape: str
-    seed: int  # the seed the search settled on (solve with the same parameters as /api/maze)
-    cells: list[list[int]]  # cells[r][c]: open sides as bits N=1, E=2, S=4, W=8
-    start: list[int]  # [row, col]
-    goal: list[int]  # [row, col]
+    seed: int
+    cells: list[list[int]]
+    start: list[int]
+    goal: list[int]
     qubits: int
     decision_nodes: int

@@ -61,7 +61,6 @@ export default function App() {
             error={game.error}
             verdict={game.verdict}
             onCheck={game.checkPath}
-            onSolve={game.solve}
             onReset={game.resetPath}
           />
         </aside>

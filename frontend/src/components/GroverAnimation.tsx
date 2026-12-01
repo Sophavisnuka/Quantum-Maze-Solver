@@ -127,7 +127,6 @@ export default function GroverAnimation({ solution, routes, maze, onClose }: Pro
               <button
                 key={m.label}
                 className={index === m.index ? 'current' : ''}
-                // 8px is half the slider thumb, so the label sits under it
                 style={{ left: `calc(${m.at * 100}% + ${8 - m.at * 16}px)` }}
                 onClick={() => go(m.index)}
               >
@@ -137,9 +136,6 @@ export default function GroverAnimation({ solution, routes, maze, onClose }: Pro
           </div>
         </div>
       </div>
-      <p className="anim-note">
-        A visualisation of the maths behind this solve. A real quantum computer cannot show its amplitudes while running; only the measurement is visible.
-      </p>
     </dialog>
   )
 }

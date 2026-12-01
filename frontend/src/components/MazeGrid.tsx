@@ -11,9 +11,6 @@ interface Props {
   onCellClick: (r: number, c: number) => void
 }
 
-// Line maze in an SVG where 1 unit = 1 cell. Walls sit on cell edges, routes are
-// lines through cell centres, and moving one cell is one step.
-
 export default function MazeGrid({ maze, userPath, groverPath, loading, onCellClick }: Props) {
   const walls = useMemo(() => wallPath(maze), [maze])
   const head = userPath[userPath.length - 1] ?? maze.start
@@ -42,7 +39,6 @@ export default function MazeGrid({ maze, userPath, groverPath, loading, onCellCl
         >
           {cells}
           <g className="overlay">
-            {/* Grover is wider and underneath, so both stay visible where they overlap */}
             <path d={routePath(groverPath)} className="route grover" />
             <path d={routePath(userPath)} className="route user" />
             <circle cx={maze.start[1] + 0.5} cy={maze.start[0] + 0.5} r={0.34} className="start" />
@@ -64,7 +60,6 @@ export default function MazeGrid({ maze, userPath, groverPath, loading, onCellCl
         <span><i style={{ background: 'var(--user)' }} />You and your path</span>
         <span><i style={{ background: 'var(--grover)' }} />Grover path</span>
       </div>
-      <p className="hint">Each dot is one step. Use the arrow keys, or click the next dot, to move. Moving back the way you came undoes that step; click any point on your path to undo back to it.</p>
     </>
   )
 }

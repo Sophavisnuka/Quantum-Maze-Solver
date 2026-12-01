@@ -1,7 +1,5 @@
-import { useState } from 'react'
 import type { Solution } from '../types'
 import { CircuitView, Histogram, ProbCurve } from './Charts'
-import CircuitAnimation from './CircuitAnimation'
 import { explainHistogram } from '../utils/histogram'
 
 interface Props {
@@ -11,7 +9,6 @@ interface Props {
 }
 
 export default function CircuitPanel({ solution, roundIdx, onRoundChange }: Props) {
-  const [watching, setWatching] = useState(false)
   const rd = solution.rounds[Math.min(roundIdx, solution.rounds.length - 1)]
   if (!rd) return null
   const meaning = explainHistogram(solution, rd)
@@ -30,10 +27,7 @@ export default function CircuitPanel({ solution, roundIdx, onRoundChange }: Prop
             ))}
           </select>
         </label>
-        <button className="primary" onClick={() => setWatching(true)}>▶ Watch circuit</button>
       </div>
-
-      {watching && <CircuitAnimation solution={solution} round={rd} onClose={() => setWatching(false)} />}
 
       <h3>Circuit ({solution.qubits} qubits)</h3>
       <p className="hint" style={{ textAlign: 'left' }}>

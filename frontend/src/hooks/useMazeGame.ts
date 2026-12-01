@@ -150,24 +150,25 @@ export function useMazeGame() {
     }
   }, [maze, maxQubits, solution])
 
-  const solve = async () => {
-    const s = await runGrover()
-    if (s) setShowGrover(true)
-  }
-
   const checkPath = async () => {
     if (!maze) return
-    const head = path[path.length - 1]
-    if (!samePoint(head, maze.goal)) {
-      setVerdict({ ok: false, text: 'Your path has not reached the green exit yet.' })
-      return
-    }
     const s = await runGrover()
     if (!s) return
+    setShowGrover(true)
+    const head = path[path.length - 1]
+    if (!samePoint(head, maze.goal)) {
+      // No finished path yet: still show Grover's answer.
+      setVerdict({
+        ok: false,
+        text: path.length > 1
+          ? `Your path has not reached the green exit yet. Grover found the shortest route: ${s.length} steps.`
+          : `Grover found the shortest route: ${s.length} steps.`,
+      })
+      return
+    }
     const route = path.length - 1 // length of the route you ended with
     const extra = route - s.length
     const wasted = stepsTaken - s.length // every move you made beyond Grover's shortest
-    setShowGrover(true)
     if (extra > 0) {
       setVerdict({ ok: false, text: `Valid route, but ${route} steps. Grover found ${s.length} steps (${extra} fewer).` })
     } else if (wasted > 0) {
@@ -211,6 +212,6 @@ export function useMazeGame() {
     stepsTaken,
     stepsBack,
     // actions
-    onCellClick, solve, checkPath, resetPath, changeShape, changeSize, setMaxQubits, setRoundIdx, regenerate,
+    onCellClick, checkPath, resetPath, changeShape, changeSize, setMaxQubits, setRoundIdx, regenerate,
   }
 }

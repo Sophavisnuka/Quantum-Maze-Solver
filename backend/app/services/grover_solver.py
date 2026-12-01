@@ -117,7 +117,7 @@ def solve(maze: Maze, shots: int | None = None, engine: GroverEngine | None = No
         marked_set = set(marked.tolist())
         hits = {int(b, 2): c for b, c in counts.items() if int(b, 2) in marked_set}
         p_marked = sum(hits.values()) / shots
-        if not hits:  # extremely unlikely, retry round
+        if not hits:
             rounds.append({"round": round_no, "threshold": shown_threshold,
                            "marked": m, "iterations": iterations, "p_marked": p_marked,
                            "found_length": None, "time_ms": round_ms})
@@ -126,7 +126,6 @@ def solve(maze: Maze, shots: int | None = None, engine: GroverEngine | None = No
         best_idx = idx
         threshold = int(lengths[idx])
         top = sorted(counts.items(), key=lambda kv: -kv[1])[:TOP_BARS]
-        # theory curve: P(marked) after j = 0 .. 2*iterations+1 Grover iterations
         curve = [math.sin((2 * j + 1) * theta) ** 2 for j in range(2 * iterations + 2)]
         rounds.append({
             "round": round_no,
@@ -159,7 +158,6 @@ def solve(maze: Maze, shots: int | None = None, engine: GroverEngine | None = No
         "engine": engine.name,
         "search_space": size,
         "valid_routes": int(np.sum(lengths < INF)),
-        # every bitstring that reaches the exit, for the step-by-step animation
         "routes": [
             {"bits": format(int(i), f"0{n}b"), "length": int(lengths[i]),
              "path": [list(c) for c in _decode(maze, int(i), n)]}
