@@ -1,22 +1,46 @@
+/* Design tokens. */
 :root {
-  --bg: #ffffff;
-  --panel: #f5f6f8;
-  --border: #d4d7dd;
-  --text: #16181d;
-  --muted: #5f6672;
+  --navy: #172554;
   --accent: #7c3aed;
-  --user: #e5141c;
-  --grover: #f5b800;
-  --start: #253d95;
-  --wall: #253d95;
-  --goal: #3a8228;
-  --ok: #15803d;
+  --accent-hover: #6d28d9;
+  --accent-soft: #f3e8ff;
+  --bg: #f8fafc;
+  --bg-tint: #f5f3ff;
+  --card: #ffffff;
+  --panel: #f8fafc;
+  --sunken: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --muted: #64748b;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
   --bad: #dc2626;
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --bad-soft: #fee2e2;
+
+  /* maze */
+  --wall: #172554;
+  --user: #e11d48;
+  --grover: #eab308;
+  --start: #2563eb;
+  --goal: #16a34a;
+  --maze-bg: #fbfaff;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgb(15 23 42 / .04), 0 4px 16px rgb(15 23 42 / .05);
+
+  font-family: 'Inter', 'Geist', system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: 'cv11', 'ss01';
+  line-height: 1.5;
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); min-height: 100vh; }
-#root { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+#root { max-width: 1500px; margin: 0 auto; padding: 20px 16px 48px; }
+@media (min-width: 900px) { #root { padding: 24px 28px 56px; } }

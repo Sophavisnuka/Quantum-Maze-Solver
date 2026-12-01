@@ -8,12 +8,9 @@ export interface Bar {
 interface CircuitProps {
   qubits: number
   iterations: number
-  /** For the animation: columns lit now (0 = H, 1 = oracle, 2 = H, 3 = diffuser, 4 = H, 5 = measure). */
   lit?: number[]
-  /** Last column built so far; later ones are faded out. */
   reached?: number
   repeatLabel?: string
-  /** Measured bitstring (q0 rightmost), written at the end of each wire. */
   bits?: string
 }
 

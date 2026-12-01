@@ -1,4 +1,5 @@
 import type { Verdict } from '../types'
+import { Icon } from './ui'
 
 interface Props {
   ready: boolean
@@ -9,20 +10,17 @@ interface Props {
   onReset: () => void
 }
 
-export default function ActionsPanel({ ready, busy, error, verdict, onCheck, onReset }: Props) {
+export default function ActionsPanel({ ready, busy, onCheck, onReset }: Props) {
   const disabled = !ready || busy
+
   return (
-    <div className="panel side-panel">
-      <h2>Actions</h2>
-      <div className="actions">
-        <button className="primary" onClick={onCheck} disabled={disabled}>
-          {busy ? 'Running Grover…' : 'Check Path'}
-        </button>
-        <button onClick={onReset} disabled={disabled}>Reset path</button>
-      </div>
-      <div className={`status ${verdict ? (verdict.ok ? 'ok' : 'bad') : error ? 'bad' : ''}`}>
-        {error || verdict?.text}
-      </div>
+    <div className="actions">
+      <button className="btn primary" onClick={onCheck} disabled={disabled}>
+        {busy ? <><span className="spinner small" />Running Grover…</> : <><Icon name="check" />Check Path</>}
+      </button>
+      <button className="btn outline" onClick={onReset} disabled={disabled}>
+        <Icon name="undo" />Reset Path
+      </button>
     </div>
   )
 }
