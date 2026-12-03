@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 
 const PATHS = {
   logo: 'M12 3a9 4 0 1 0 0 .01M4.2 7.5a9 4 60 1 0 0 .01M19.8 7.5a9 4 -60 1 0 0 .01',
@@ -19,6 +19,7 @@ const PATHS = {
   scale: 'M12 4v16M5 8h14M5 8l-3 7h6zM19 8l-3 7h6zM8 20h8',
   circuit: 'M3 7h18M3 12h18M3 17h18M7 5h4v4H7zM13 10h4v9h-4z',
   info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5v.5',
+  close: 'M6 6l12 12M18 6L6 18',
 } as const
 
 export type IconName = keyof typeof PATHS
@@ -28,6 +29,30 @@ export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
     <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <path d={PATHS[name]} />
     </svg>
+  )
+}
+
+/** A small "?" button that opens a dialog explaining a setting. */
+export function HelpButton({ title, children }: { title: string; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const close = () => dialog.current?.close()
+  return (
+    <>
+      <button type="button" className="help-btn" aria-label={`What is ${title.toLowerCase()}?`}
+        onClick={() => dialog.current?.showModal()}>?</button>
+      {/* a click that lands on the dialog itself (not its content) is a click on the backdrop */}
+      <dialog ref={dialog} className="help-dialog" aria-labelledby={titleId}
+        onClick={(e) => { if (e.target === e.currentTarget) close() }}>
+        <div className="help-inner">
+          <header>
+            <h2 id={titleId}>{title}</h2>
+            <button type="button" className="icon-btn" aria-label="Close" onClick={close}><Icon name="close" size={18} /></button>
+          </header>
+          <div className="help-body">{children}</div>
+        </div>
+      </dialog>
+    </>
   )
 }
 
