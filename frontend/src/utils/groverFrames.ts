@@ -1,9 +1,3 @@
-// Turns a solve result into the frames of the step-by-step animation.
-//
-// Grover keeps every marked bitstring at one amplitude and every unmarked one at
-// another, so both follow from the rotation angle and need no simulation here:
-//   after j iterations: marked = sin((2j+1)θ)/√M, unmarked = cos((2j+1)θ)/√(N−M)
-
 import type { Route, Solution } from '../types'
 
 export interface Frame {
@@ -11,27 +5,19 @@ export interface Frame {
   title: string
   caption: string
   round: number | null
-  /** Amplitude of each marked / unmarked bitstring. */
   marked: number
   unmarked: number
-  /** Bitstrings the oracle marks in this round. */
   markedBits: Set<string>
-  /** Largest amplitude in this round, to scale the chart. */
   scale: number
   probability: number
-  /** Measured route: this round's result, or the best from earlier rounds. */
   route: Route | null
-  /** How much of each marked route is drawn on the maze (0 to 1). */
   progress: number
-  /** Routes measured so far; only their lengths are known. */
   measured: Set<string>
-  /** Average amplitude (what the diffuser reflects about), when it should be drawn. */
   mean: number | null
-  /** How long to hold the frame when playing, in ms. */
   hold: number
 }
 
-const DETAILED_ITERATIONS = 2 // shown as separate oracle and diffuser frames
+const DETAILED_ITERATIONS = 2
 
 export function buildFrames(solution: Solution, routes: Route[]): Frame[] {
   const N = solution.search_space
@@ -51,7 +37,6 @@ export function buildFrames(solution: Solution, routes: Route[]): Frame[] {
     mean: null,
   }
 
-  // Nothing is drawn on the maze until Grover has measured something.
   const frames: Frame[] = [
     {
       ...base,
@@ -123,7 +108,6 @@ export function buildFrames(solution: Solution, routes: Route[]): Frame[] {
       }
     }
 
-    // spread the walk from start to exit evenly over the playing time of the iterations
     const iterations = frames.slice(frames.findLastIndex((f) => f.kind === 'superposition') + 1)
     const totalMs = iterations.reduce((sum, f) => sum + f.hold, 0)
     let elapsed = 0
@@ -151,7 +135,7 @@ export function buildFrames(solution: Solution, routes: Route[]): Frame[] {
   }
 
   frames.push({
-    ...frames[frames.length - 1], // keep the last measured state on the chart
+    ...frames[frames.length - 1],
     round: null,
     mean: null,
     probability: 0,

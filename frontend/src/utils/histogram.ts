@@ -1,5 +1,3 @@
-// Plain-language meaning of the histogram numbers of one round.
-
 import type { Round, Solution } from '../types'
 
 export function explainHistogram(solution: Solution, round: Round) {

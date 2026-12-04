@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { MazeData, Pt } from '../types'
 import { inShape, key } from '../utils/maze'
 import { routePath, wallPath } from '../utils/mazeSvg'
@@ -7,22 +7,73 @@ interface Props {
   maze: MazeData
   userPath: Pt[]
   groverPath: Pt[]
-  /** Cells you can jump to in a straight line, with the cells walked to get there. */
   runs: Map<string, Pt[]>
   loading: boolean
   won: boolean
   onCellClick: (r: number, c: number) => void
+  onDragStart: () => void
+  onDragCells: (cells: Pt[]) => void
 }
 
-// Line maze in an SVG where 1 unit = 1 cell. Walls sit on cell edges, routes are lines
-// through cell centres, and moving one cell is one step. The SVG scales to fill the stage.
-
-export default function MazeGrid({ maze, userPath, groverPath, runs, loading, won, onCellClick }: Props) {
+export default function MazeGrid({ maze, userPath, groverPath, runs, loading, won, onCellClick, onDragStart, onDragCells }: Props) {
   const walls = useMemo(() => wallPath(maze), [maze])
   const head = userPath[userPath.length - 1] ?? maze.start
   const [hover, setHover] = useState<string | null>(null)
   const preview = hover ? runs.get(hover) : undefined
   const target = preview?.[preview.length - 1]
+  const drag = useRef<{ id: number; start: Pt; last: [number, number]; moved: boolean } | null>(null)
+
+  const toMaze = (e: PointerEvent<SVGSVGElement>): [number, number] | null => {
+    const m = e.currentTarget.getScreenCTM()
+    if (!m) return null
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
+    return [pt.y, pt.x]
+  }
+
+  const cellAt = ([y, x]: [number, number]): Pt | null => {
+    const cell: Pt = [Math.floor(y), Math.floor(x)]
+    return inShape(maze, cell) ? cell : null
+  }
+
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    if (loading || e.button !== 0) return
+    const pos = toMaze(e)
+    const start = pos && cellAt(pos)
+    if (!pos || !start) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { id: e.pointerId, start, last: pos, moved: false }
+    onDragStart()
+  }
+
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const pos = toMaze(e)
+    if (!pos) return
+    const [y0, x0] = d.last
+    const steps = Math.ceil(Math.hypot(pos[0] - y0, pos[1] - x0) / 0.2)
+    const cells: Pt[] = []
+    for (let i = 1; i <= steps; i++) {
+      const cell = cellAt([y0 + ((pos[0] - y0) * i) / steps, x0 + ((pos[1] - x0) * i) / steps])
+      const prev = cells[cells.length - 1] ?? (d.moved ? null : d.start)
+      if (cell && !(prev && prev[0] === cell[0] && prev[1] === cell[1])) cells.push(cell)
+    }
+    d.last = pos
+    if (cells.length === 0) return
+    if (!d.moved) {
+      d.moved = true
+      cells.unshift(d.start)
+    }
+    setHover(null)
+    onDragCells(cells)
+  }
+
+  const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    if (!d.moved) onCellClick(d.start[0], d.start[1])
+  }
 
   const cells = []
   for (let r = 0; r < maze.height; r++) {
@@ -33,8 +84,7 @@ export default function MazeGrid({ maze, userPath, groverPath, runs, loading, wo
         <g
           key={k}
           className={`cell${runs.has(k) ? ' reach' : ''}`}
-          onClick={() => onCellClick(r, c)}
-          onMouseEnter={() => setHover(k)}
+          onMouseEnter={() => { if (!drag.current) setHover(k) }}
         >
           <rect x={c} y={r} width={1} height={1} />
           <circle cx={c + 0.5} cy={r + 0.5} r={runs.has(k) ? 0.08 : 0.05} />
@@ -52,10 +102,13 @@ export default function MazeGrid({ maze, userPath, groverPath, runs, loading, wo
         role="img"
         aria-label={`Maze, ${maze.width} by ${maze.height} cells`}
         onMouseLeave={() => setHover(null)}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
       >
         <g>{cells}</g>
         <g className="overlay">
-          {/* Grover is wider and underneath, so both stay visible where they overlap */}
           <path d={routePath(groverPath)} className="route grover" />
           <path d={routePath(userPath)} className="route user" />
           {preview && <path d={routePath([head, ...preview])} className="route preview" />}

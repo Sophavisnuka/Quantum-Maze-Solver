@@ -1,5 +1,3 @@
-"""Random maze generation (DFS carve + extra loops) and junction-graph build."""
-
 from __future__ import annotations
 
 import random
@@ -9,29 +7,22 @@ from .errors import MazeGenerationError
 from .maze import DIRS, Exit, Maze
 from .shapes import Template, template
 
-# Walls knocked out after carving, as a share of the cells: these are the shortcuts
-# that give the player several ways to the exit.
 LOOP_RATIO = 0.1
-# The game compares the player's route with the shortest one, so there must be a choice:
-MIN_ROUTES = 4  # routes to the exit that never cross themselves
-MIN_LENGTHS = 3  # different step counts among them
-# A shortest route with long straight runs can be picked out by eye, so it has to bend:
-STRAIGHT_WEIGHT = 0.25  # how likely the carver is to go straight on, compared with turning
-MAX_STRAIGHT = 4  # most steps in one direction on the shortest route
-MIN_TURN_SHARE = 0.45  # share of its steps that change direction
-MIN_DETOUR = 1.3  # its length compared with the straight-line (grid) distance
-# From this many cells (the Giant 30x20 rectangle) a maze is hard enough already, and
-# searching for a bending route is too slow, so the four rules above are not applied.
+MIN_ROUTES = 4
+MIN_LENGTHS = 3
+STRAIGHT_WEIGHT = 0.25
+MAX_STRAIGHT = 4
+MIN_TURN_SHARE = 0.45
+MIN_DETOUR = 1.3
 GIANT_CELLS = 600
 
 
 def _carve(width: int, height: int, shape: Template, rng: random.Random, extra_ratio: float):
-    """Open walls between cells of the shape; cells outside it stay closed."""
     open_cells = [[set() for _ in range(width)] for _ in range(height)]
     visited = [[False] * width for _ in range(height)]
     stack = [shape.start]
     visited[shape.start[0]][shape.start[1]] = True
-    arrived: dict[tuple[int, int], int] = {}  # direction each cell was entered with
+    arrived: dict[tuple[int, int], int] = {}
     while stack:
         r, c = stack[-1]
         options = []
@@ -53,13 +44,12 @@ def _carve(width: int, height: int, shape: Template, rng: random.Random, extra_r
         visited[nr][nc] = True
         stack.append((nr, nc))
 
-    # knock out some walls to create loops, so several routes exist
     walls = []
     for r in range(height):
         for c in range(width):
             if (r, c) not in shape.cells:
                 continue
-            for d in (1, 2):  # E, S only - each wall once
+            for d in (1, 2):
                 dr, dc = DIRS[d]
                 nr, nc = r + dr, c + dc
                 if (nr, nc) in shape.cells and d not in open_cells[r][c]:
@@ -69,7 +59,6 @@ def _carve(width: int, height: int, shape: Template, rng: random.Random, extra_r
     for r, c, d, nr, nc in walls:
         if extra == 0:
             break
-        # keep every cell at degree <= 3 so each decision needs only one qubit
         if len(open_cells[r][c]) >= 3 or len(open_cells[nr][nc]) >= 3:
             continue
         open_cells[r][c].add(d)
@@ -84,7 +73,6 @@ def _build_graph(m: Maze) -> None:
     for r in range(h):
         for c in range(w):
             deg = len(m.open_cells[r][c])
-            # deg 0 = outside the shape (every cell of the maze itself is connected)
             if deg not in (0, 2) or (r, c) in (m.start, m.goal):
                 is_node[r][c] = True
     index: dict[tuple[int, int], int] = {}
@@ -135,7 +123,6 @@ def _is_choice(lengths: list[int]) -> bool:
 
 
 def _winds_enough(m: Maze, shape: Template) -> bool:
-    """Whether the shortest route is long and bendy enough not to be obvious."""
     direct = abs(m.start[0] - m.goal[0]) + abs(m.start[1] - m.goal[1])
     if len(shape.cells) >= GIANT_CELLS:
         return m.dijkstra()[0] >= shape.min_detour * direct
@@ -156,25 +143,14 @@ def _winds_enough(m: Maze, shape: Template) -> bool:
 def _search_seeds(
     width: int, height: int, seed: int, max_qubits: int, shape: str, attempts: int | None = None
 ) -> Maze:
-    """Generate a maze whose shortest route needs about `max_qubits` decisions.
-
-    Tries seed, seed+1, ... and returns the first maze needing between
-    max_qubits-3 and max_qubits qubits (so the puzzle is not trivial) that offers
-    a choice of routes and whose shortest route winds enough. If none does, the
-    closest fit at or below the cap is used; if even that is missing the smallest
-    maze found is returned and the caller can reject it.
-    """
     if attempts is None:
-        # big mazes rarely have a short shortest route, so search more seeds (~3 per cell)
         attempts = max(400, 3 * width * height)
     best: Maze | None = None
-    best_score = (1, 1, 1, 1 << 30)  # (over cap?, no choice of routes?, too straight?, distance below cap)
+    best_score = (1, 1, 1, 1 << 30)
     for i in range(attempts):
         m = _try_generate(width, height, seed + i, shape)
-        # start must offer at most two exits so one bit is enough there too
         if len(m.exits[m.start_node]) > 2:
             continue
-        # otherwise Grover could not find the true shortest route
         if not m.shortest_is_encodable():
             continue
         k = m.qubits_needed()
@@ -182,8 +158,6 @@ def _search_seeds(
             score = (1, 1, 1, k)
         else:
             winds = _winds_enough(m, template(shape, width, height, m.seed))
-            # counting routes is the slow part: skip it for a straight maze once the
-            # fallback already offers a choice, as this one could not replace it
             choice = (winds or best_score[:2] != (0, 0)) and _offers_a_choice(m)
             if winds and choice and k >= max_qubits - 3:
                 return m
@@ -194,15 +168,8 @@ def _search_seeds(
     return best
 
 
-@lru_cache(maxsize=16)  # /api/solve asks for the maze /api/maze just built
+@lru_cache(maxsize=16)
 def generate_maze(width: int, height: int, seed: int, max_qubits: int, shape: str = "rectangle") -> Maze:
-    """Generate a maze needing at most `max_qubits` qubits, or raise MazeGenerationError.
-
-    Big mazes occasionally miss the cap in one seed sweep. If we were close, sweep
-    a fresh seed range. The result depends only on the arguments, so /api/solve
-    must be given the same ones as /api/maze to get the same maze (the returned
-    Maze's own seed does not always lead back to it).
-    """
     maze = _search_seeds(width, height, seed, max_qubits, shape)
     k = maze.qubits_needed()
     for retry in range(1, 3):

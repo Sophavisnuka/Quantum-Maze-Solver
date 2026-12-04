@@ -28,7 +28,6 @@ def test_numpy_solver_finds_shortest_route():
 
 
 def test_generated_mazes_can_always_encode_their_shortest_route():
-    # butterfly mazes often have 4-way junctions, where one bit cannot name every exit
     for seed in range(0, 25 * 3989, 3989):
         maze = generate_maze(13, 11, seed, max_qubits=16, shape="butterfly")
         lengths = grover_solver._walk_lengths(maze, maze.qubits_needed())
@@ -52,6 +51,6 @@ def test_shortest_route_bends_instead_of_running_straight(shape, width, height, 
     for seed in range(3):
         path = generate_maze(width, height, seed * 3989, qubits, shape).shortest_path()
         moves = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(path, path[1:])]
-        assert all(len(set(moves[i:i + 5])) > 1 for i in range(len(moves) - 4))  # never 5 the same way
+        assert all(len(set(moves[i:i + 5])) > 1 for i in range(len(moves) - 4))
         assert sum(a != b for a, b in zip(moves, moves[1:])) >= 0.45 * (len(moves) - 1)
 

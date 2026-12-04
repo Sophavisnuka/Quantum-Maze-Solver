@@ -1,27 +1,19 @@
-// The steps of the circuit animation for one Grover round.
-// Circuit columns: 0 = H, 1 = oracle, 2 = H, 3 = diffuser, 4 = H, 5 = measure.
-
 import type { Round, Solution } from '../types'
 import { explainHistogram } from './histogram'
 
 export interface CircuitStep {
   title: string
   caption: string
-  /** Columns being applied now. */
   lit: number[]
-  /** Last column built so far (-1 = bare wires). */
   reached: number
   iteration: number
   probability: number
-  /** Measured bitstring, shown at the end of the wires. */
   bits?: string
-  /** Shots counted so far; the histogram is shown when set. */
   collected?: number
-  /** How long to hold the step when playing, in ms. */
   hold: number
 }
 
-const DETAILED_ITERATIONS = 2 // shown gate by gate
+const DETAILED_ITERATIONS = 2
 
 export function buildCircuitSteps(solution: Solution, round: Round): CircuitStep[] {
   const N = solution.search_space
@@ -37,7 +29,6 @@ export function buildCircuitSteps(solution: Solution, round: Round): CircuitStep
       lit: [],
       reached: -1,
       iteration: 0,
-      // measuring now always gives all zeros, which counts only if that is a marked route
       probability: solution.routes?.some((r) => !r.bits.includes('1') && r.length < (round.threshold ?? Infinity)) ? 1 : 0,
       hold: 2500,
     },

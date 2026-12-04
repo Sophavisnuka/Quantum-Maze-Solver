@@ -21,9 +21,8 @@ export default function App() {
   const game = useMazeGame()
   const { maze, solution } = game
   const [tab, setTab] = useState<Tab>('play')
-  const [seen, setSeen] = useState<Solution | null>(null) // last solution the player has opened
+  const [seen, setSeen] = useState<Solution | null>(null)
 
-  // A new maze has no Grover result yet, so only the Play tab is open.
   const active: Tab = solution ? tab : 'play'
   const open = (t: Tab) => {
     setTab(t)
@@ -61,6 +60,8 @@ export default function App() {
               loading={game.loadingMaze}
               won={won}
               onCellClick={game.onCellClick}
+              onDragStart={game.startDrag}
+              onDragCells={game.dragThrough}
             />
           ) : (
             <div className="maze-stage placeholder">

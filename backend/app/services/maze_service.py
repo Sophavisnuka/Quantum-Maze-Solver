@@ -1,5 +1,3 @@
-"""Use-cases the API calls: build a maze, solve a maze (with a concurrency limit)."""
-
 from __future__ import annotations
 
 import logging
@@ -17,7 +15,7 @@ _solve_slots = threading.BoundedSemaphore(settings.max_concurrent_solves)
 
 
 class ServerBusyError(RuntimeError):
-    """Too many solves already running."""
+    pass
 
 
 def build_maze(width: int, height: int, seed: int, max_qubits: int, shape: str) -> Maze:

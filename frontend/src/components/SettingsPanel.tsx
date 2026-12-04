@@ -24,7 +24,6 @@ interface FieldProps {
   children: ReactNode
 }
 
-// A <div>, not a <label>: a label wrapping the help button would tie its clicks to the select.
 function Field({ id, label, icon, help, children }: FieldProps) {
   return (
     <div className="field">

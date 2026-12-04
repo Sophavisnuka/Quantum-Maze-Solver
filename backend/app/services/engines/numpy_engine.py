@@ -1,10 +1,3 @@
-"""Grover round applied directly to a numpy statevector.
-
-Same maths as the circuit, without building or transpiling 2^n-sized gates:
-  oracle   : flip the sign of marked amplitudes
-  diffuser : H^n (2|0><0| - I) H^n = 2|s><s| - I, i.e. reflect about the mean
-"""
-
 from __future__ import annotations
 
 import logging

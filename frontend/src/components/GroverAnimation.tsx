@@ -13,7 +13,7 @@ interface Props {
 const MAX_ROUTE_BARS = 6
 const SPEEDS = [0.5, 1, 2, 4]
 const COLORS = ['#ff4d00', '#0a0a0a', '#8a8a8a', '#ffa070', '#404040', '#c4c4c4']
-const UNIT = 1000 // slider length of one round
+const UNIT = 1000
 
 export default function GroverAnimation({ solution, routes, maze, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -54,8 +54,6 @@ export default function GroverAnimation({ solution, routes, maze, onClose }: Pro
     if (index >= last) restart()
     else setPlaying(!playing)
   }
-  // Every round gets the same length on the slider, however many frames it has.
-  // A round ends on its measurement, so each marker is that round's result.
   const timeline = useMemo(() => {
     const rounds = solution.rounds.length
     const positions = frames.map((f, i) => {
@@ -77,7 +75,6 @@ export default function GroverAnimation({ solution, routes, maze, onClose }: Pro
     const distance = timeline.positions.map((p) => Math.abs(p - value))
     go(distance.indexOf(Math.min(...distance)))
   }
-  // jump to the next superposition, measurement or final frame
   const skip = () => {
     const i = frames.findIndex((f, k) => k > index && f.kind !== 'iteration')
     go(i < 0 ? last : i)
@@ -146,7 +143,6 @@ interface MazeViewProps {
   speed: number
 }
 
-/** The maze during a frame: marked routes grow with their amplitude until one is measured. */
 function MazeView({ maze, walls, routes, bars, frame, speed }: MazeViewProps) {
   const searching = frame.kind === 'superposition' || frame.kind === 'iteration'
   const measuring = frame.kind === 'measure'
@@ -157,18 +153,13 @@ function MazeView({ maze, walls, routes, bars, frame, speed }: MazeViewProps) {
         routes.filter((r) => frame.markedBits.has(r.bits)).map((r) => {
           const slot = bars.findIndex((b) => b.bits === r.bits)
           const picked = measuring && frame.route?.bits === r.bits
-          // shift each route a little so shared corridors show every colour
           const shift = slot < 0 ? 0 : (slot - (bars.length - 1) / 2) * 0.07
           const d = routePath(r.path)
-          // glide for as long as the frame is on screen, so the lines never sit still
-          // (a measurement is quick, so jumping to a round's result shows it at once)
           const glide = { transitionDuration: `${measuring ? 600 : frame.hold / speed}ms`, stroke: COLORS[slot] }
           const opacity = measuring ? (picked ? 1 : 0) : 0.55 + 0.45 * frame.probability
           return (
-            // keyed by round so every round walks again from the start
             <g key={`${frame.round}-${r.bits}`} transform={`translate(${shift} ${shift})`} className="walker" style={{ opacity }}>
               <path d={d} pathLength={1} className="route grover trail" style={{ ...glide, strokeDashoffset: 1 - frame.progress, strokeWidth: picked ? 0.28 : 0.07 + 0.08 * frame.probability }} />
-              {/* a zero-length dash with round caps: the dot at the head of the line */}
               <path d={d} pathLength={1} className="route grover head-dot" style={{ ...glide, strokeDashoffset: -frame.progress }} />
             </g>
           )
@@ -184,12 +175,11 @@ function MazeView({ maze, walls, routes, bars, frame, speed }: MazeViewProps) {
   )
 }
 
-/** One bar per route plus one bar standing for every other bitstring. */
 function AmplitudeChart({ frame, bars, searchSpace }: { frame: Frame; bars: Route[]; searchSpace: number }) {
   const w = 480
   const h = 280
   const zero = 138
-  const reach = 108 // pixels for the largest amplitude
+  const reach = 108
   const slot = w / (bars.length + 1)
   const px = (a: number) => (a / frame.scale) * reach
 
@@ -211,7 +201,6 @@ function AmplitudeChart({ frame, bars, searchSpace }: { frame: Frame; bars: Rout
       {bars.map((r, i) => {
         const isMarked = frame.markedBits.has(r.bits)
         const cls = `${isMarked ? 'marked' : 'other'}${frame.route?.bits === r.bits ? ' picked' : ''}`
-        // the oracle uses every length; a tick shows which ones were measured
         const length = frame.kind === 'start' ? '' : `${r.length} steps${frame.measured.has(r.bits) ? ' ✓' : ''}`
         return bar(i, isMarked ? frame.marked : frame.unmarked, cls, `route ${'ABCDEF'[i]}`, length, isMarked ? COLORS[i] : undefined)
       })}

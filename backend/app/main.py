@@ -1,5 +1,3 @@
-"""App factory: wires settings, CORS, error handling and routes together."""
-
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse

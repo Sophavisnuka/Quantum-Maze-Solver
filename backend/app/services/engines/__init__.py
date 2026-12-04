@@ -1,5 +1,3 @@
-"""Grover simulation engines (Strategy pattern)."""
-
 from __future__ import annotations
 
 from ...core.config import settings
@@ -12,7 +10,6 @@ _numpy = NumpyEngine()
 
 
 def pick_engine(n_qubits: int) -> GroverEngine:
-    """Qiskit for small mazes, numpy once circuits get too heavy to build."""
     return _qiskit if n_qubits <= settings.qiskit_max_qubits else _numpy
 
 
