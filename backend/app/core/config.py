@@ -31,6 +31,9 @@ class Settings:
 
     # Hard cap on qubits the API accepts (2^20 amplitudes ~ 16 MB statevector).
     max_qubits: int = 20
+    # Mazes up to this many qubits run on Qiskit Aer; larger ones use the numpy engine,
+    # because building/transpiling 2^n-sized Qiskit gates exhausts a 512 MB host.
+    qiskit_max_qubits: int = field(default_factory=lambda: _int("QISKIT_MAX_QUBITS", 12))
     shots: int = 1024
 
     # Solves are CPU/memory heavy: run this many at once, others wait then get 503.

@@ -17,8 +17,8 @@ The oracle is built classically from the maze (that is how Grover demos work:
 the circuit is a phase flip on the marked states), so this shows the algorithm
 faithfully but gives no real-world speed-up.
 
-The quantum part of each round runs as a Qiskit circuit on the Aer simulator
-(see `engines/qiskit_engine.py`), so this module only holds the search logic.
+The quantum part of each round is delegated to a `GroverEngine`
+(see `engines/`), so this module only holds the search logic.
 """
 
 from __future__ import annotations
@@ -32,12 +32,10 @@ import numpy as np
 from ..core.config import settings
 from ..domain.errors import NoRouteError, TooManyQubitsError
 from ..domain.maze import Maze
-from .engines import QiskitEngine
+from .engines import GroverEngine, pick_engine
 
 # uvicorn configures this logger, so INFO lines show in the server console
 log = logging.getLogger("uvicorn.error")
-
-_engine = QiskitEngine()
 
 INF = 1 << 30
 TOP_BARS = 12  # histogram bars returned per round
@@ -85,14 +83,14 @@ def _decode(maze: Maze, idx: int, k: int) -> list[tuple[int, int]]:
     return cells
 
 
-def solve(maze: Maze, shots: int | None = None) -> dict:
+def solve(maze: Maze, shots: int | None = None, engine: GroverEngine | None = None) -> dict:
     shots = shots or settings.shots
     k = maze.qubits_needed()
     if k > settings.max_qubits:
         raise TooManyQubitsError(f"This maze needs {k} qubits; the limit is {settings.max_qubits}.")
     n = max(k, 1)
     size = 1 << n
-    engine = _engine
+    engine = engine or pick_engine(n)
 
     t_start = time.perf_counter()
     log.info("[grover] start: %d qubits, search space %d, engine=%s", n, size, engine.name)
