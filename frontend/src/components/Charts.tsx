@@ -14,7 +14,6 @@ interface CircuitProps {
   bits?: string
 }
 
-/** Grover circuit drawn from its structure: H, then (oracle, H, diffuser, H) x k, then measure. */
 export function CircuitView({ qubits, iterations, lit = [], reached = 5, repeatLabel, bits }: CircuitProps) {
   const col = (i: number) => `c-col${lit.includes(i) ? ' lit' : ''}${i > reached ? ' pending' : ''}`
   const gap = qubits > 14 ? 16 : 22
@@ -68,9 +67,7 @@ export function CircuitView({ qubits, iterations, lit = [], reached = 5, repeatL
   )
 }
 
-/** Bars of measurement counts; marked (valid, shorter) routes are highlighted. */
 export function Histogram({ bars, shots, scale }: { bars: Bar[]; shots: number; scale?: number }) {
-  // `scale` fixes the full width, so bars can visibly grow while shots are collected
   const max = scale ?? Math.max(1, ...bars.map((b) => b.count))
   return (
     <div className="hist">
@@ -90,7 +87,6 @@ export function Histogram({ bars, shots, scale }: { bars: Bar[]; shots: number; 
   )
 }
 
-/** Theoretical P(marked) after k Grover iterations, with the chosen k highlighted. */
 export function ProbCurve({ curve, chosen, measured }: { curve: number[]; chosen: number; measured: number }) {
   const w = 420
   const h = 150

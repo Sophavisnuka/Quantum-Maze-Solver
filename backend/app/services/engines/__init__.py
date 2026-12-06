@@ -1,7 +1,16 @@
-"""Quantum simulation for Grover rounds (Qiskit Aer)."""
-
 from __future__ import annotations
 
+from ...core.config import settings
+from .base import GroverEngine
+from .numpy_engine import NumpyEngine
 from .qiskit_engine import QiskitEngine
 
-__all__ = ["QiskitEngine"]
+_qiskit = QiskitEngine()
+_numpy = NumpyEngine()
+
+
+def pick_engine(n_qubits: int) -> GroverEngine:
+    return _qiskit if n_qubits <= settings.qiskit_max_qubits else _numpy
+
+
+__all__ = ["GroverEngine", "NumpyEngine", "QiskitEngine", "pick_engine"]

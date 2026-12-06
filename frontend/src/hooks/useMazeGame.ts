@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchMaze, fetchSolution } from '../api/maze'
 import { SHAPES } from '../config'
 import type { MazeData, Pt, Shape, Solution, Verdict } from '../types'
-import { DIRS, key, longestRun, randomSeed, samePoint, straightRuns } from '../utils/maze'
+import { DIRS, key, longestRun, neighbour, randomSeed, samePoint, straightRuns } from '../utils/maze'
 
-// Arrow key -> index into DIRS (N, E, S, W)
 const ARROWS: Record<string, number> = {
   ArrowUp: 0,
   ArrowRight: 1,
@@ -19,7 +18,6 @@ export function useMazeGame() {
   const [seed, setSeed] = useState(randomSeed)
   const [maze, setMaze] = useState<MazeData | null>(null)
   const [path, setPath] = useState<Pt[]>([])
-  // Path length before each forward move or jump, so Undo can take back a whole jump.
   const [marks, setMarks] = useState<number[]>([])
   const [solution, setSolution] = useState<Solution | null>(null)
   const [showGrover, setShowGrover] = useState(false)
@@ -27,13 +25,10 @@ export function useMazeGame() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [verdict, setVerdict] = useState<Verdict | null>(null)
-  // One step = one cell moved. Both counters only go up until reset/new maze.
-  const [stepsTaken, setStepsTaken] = useState(0) // every move, forward or back
-  const [stepsBack, setStepsBack] = useState(0) // the moves that went back along your trail
-  // Play timer: starts on the first move, stops when you reach the exit.
+  const [stepsTaken, setStepsTaken] = useState(0)
+  const [stepsBack, setStepsBack] = useState(0)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [endedAt, setEndedAt] = useState<number | null>(null)
-  // Which request the current maze answers; differs from `requestKey` while a new one loads.
   const [loadedKey, setLoadedKey] = useState('')
 
   const size = SHAPES[shape].sizes[sizeIdx]
@@ -51,13 +46,11 @@ export function useMazeGame() {
     setShowGrover(false)
   }
 
-  // Load a new maze whenever the shape, size, seed or qubit limit changes.
   useEffect(() => {
     let cancelled = false
     fetchMaze({ width: size.w, height: size.h, seed, maxQubits, shape })
       .then((m) => {
         if (cancelled) return
-        // remember what was asked for: /api/solve repeats the same search to get the same maze
         setMaze({ ...m, request: { seed, maxQubits } })
         clearPlay(m)
         setSolution(null)
@@ -67,7 +60,7 @@ export function useMazeGame() {
       .catch((e: Error) => {
         if (cancelled) return
         setError(e.message)
-        setLoadedKey(requestKey) // stop the spinner; the error is shown instead
+        setLoadedKey(requestKey)
       })
     return () => {
       cancelled = true
@@ -77,7 +70,6 @@ export function useMazeGame() {
   const head: Pt | null = path[path.length - 1] ?? null
   const atGoal = !!maze && !!head && samePoint(head, maze.goal)
   const userSet = useMemo(() => new Set(path.map(key)), [path])
-  // Every cell reachable in a straight line from where you stand (for clicks, hover and Shift+arrow).
   const runs = useMemo(
     () => (maze && head && !loadingMaze ? straightRuns(maze, head, userSet, maze.goal) : new Map<string, Pt[]>()),
     [maze, head, userSet, loadingMaze],
@@ -100,7 +92,7 @@ export function useMazeGame() {
         shape: maze.shape ?? 'rectangle',
       })
       setSolution(s)
-      setRoundIdx(Math.max(0, s.rounds.length - 1)) // show the final round by default
+      setRoundIdx(Math.max(0, s.rounds.length - 1))
       return s
     } catch (e) {
       setError((e as Error).message)
@@ -115,7 +107,6 @@ export function useMazeGame() {
     if (s) setShowGrover(true)
   }
 
-  // Compare your path with Grover's. The arguments let a move check the path it just made.
   const checkPath = async (p: Pt[] = path, taken = stepsTaken, back = stepsBack) => {
     const end = p[p.length - 1]
     if (!maze || !end) return
@@ -123,7 +114,6 @@ export function useMazeGame() {
     if (!s) return
     setShowGrover(true)
     if (!samePoint(end, maze.goal)) {
-      // No finished path yet: still show Grover's answer.
       setVerdict({
         ok: false,
         text: p.length > 1
@@ -132,13 +122,12 @@ export function useMazeGame() {
       })
       return
     }
-    const route = p.length - 1 // length of the route you ended with
+    const route = p.length - 1
     const extra = route - s.length
-    const wasted = taken - s.length // every move you made beyond Grover's shortest
+    const wasted = taken - s.length
     if (extra > 0) {
       setVerdict({ ok: false, text: `You reached the exit in ${route} steps. Grover found ${s.length} steps (${extra} fewer).` })
     } else if (wasted > 0) {
-      // Your final route is the shortest one, but moving backward cost extra steps along the way.
       setVerdict({
         ok: true,
         text: `You found the shortest route (${s.length} steps), but it took you ${taken} steps because you moved backward ${back} time${back === 1 ? '' : 's'}. Grover needs only ${s.length}.`,
@@ -148,7 +137,6 @@ export function useMazeGame() {
     }
   }
 
-  // Walk forward along `run` (one or more cells). Every cell is one step.
   const walk = (run: Pt[]) => {
     if (run.length === 0) return
     setVerdict(null)
@@ -158,14 +146,12 @@ export function useMazeGame() {
     setPath(next)
     const now = Date.now()
     if (startedAt === null) setStartedAt(now)
-    // Reaching the exit stops the timer and checks the path straight away.
     if (maze && samePoint(run[run.length - 1], maze.goal)) {
       setEndedAt(now)
       if (!busy) void checkPath(next, stepsTaken + run.length, stepsBack)
     }
   }
 
-  // Walk back along the trail to path[idx]. Each cell undone is still a step taken.
   const stepBackTo = (idx: number) => {
     const back = path.length - 1 - idx
     if (back <= 0) return
@@ -177,8 +163,6 @@ export function useMazeGame() {
     setPath(path.slice(0, idx + 1))
   }
 
-  // Arrow key: one cell. Shift + arrow: as far as the corridor goes in a straight line.
-  // Moving onto the cell you just came from steps back; any other cell on your trail is off limits.
   const move = (dir: number, far = false) => {
     if (!maze || loadingMaze || !head) return
     const prev = path[path.length - 2]
@@ -190,7 +174,6 @@ export function useMazeGame() {
     }
   }
 
-  // Click: a dot on your trail = undo back to it; a dot in a straight open line = jump there.
   const onCellClick = (r: number, c: number) => {
     if (!maze || loadingMaze) return
     const idx = path.findIndex((p) => p[0] === r && p[1] === c)
@@ -202,7 +185,60 @@ export function useMazeGame() {
     if (run) walk(run)
   }
 
-  // Undo the last forward move or jump in one go (it still counts as steps walked back).
+  const live = useRef<{ path: Pt[]; marks: number[]; taken: number; back: number; base: number } | null>(null)
+
+  const startDrag = () => {
+    live.current = { path, marks, taken: stepsTaken, back: stepsBack, base: path.length }
+  }
+
+  const dragThrough = (cells: Pt[]) => {
+    const prior = live.current
+    if (!maze || loadingMaze || !prior || prior.path.length === 0) return
+    let p = prior.path
+    let taken = prior.taken
+    let back = prior.back
+    let base = prior.base
+    for (const cell of cells) {
+      const end = p[p.length - 1]
+      if (samePoint(cell, end)) continue
+      const idx = p.findIndex((q) => samePoint(q, cell))
+      if (idx >= 0) {
+        const n = p.length - 1 - idx
+        taken += n
+        back += n
+        p = p.slice(0, idx + 1)
+        base = Math.min(base, p.length)
+        continue
+      }
+      if (samePoint(end, maze.goal)) continue
+      const step = [0, 1, 2, 3].map((d) => neighbour(maze, end, d)).find((q) => q && samePoint(q, cell))
+      const run = step ? [step] : straightRuns(maze, end, new Set(p.map(key)), maze.goal).get(key(cell))
+      if (!run) continue
+      taken += run.length
+      p = [...p, ...run]
+    }
+    if (p === prior.path) return
+    const m = prior.marks.filter((x) => x < Math.min(p.length, base + 1))
+    if (p.length > base && m[m.length - 1] !== base) m.push(base)
+    live.current = { path: p, marks: m, taken, back, base }
+    const now = Date.now()
+    const forward = p.length > base
+    setVerdict(null)
+    setPath(p)
+    setMarks(m)
+    setStepsTaken(taken)
+    setStepsBack(back)
+    if (forward && startedAt === null) setStartedAt(now)
+    if (samePoint(p[p.length - 1], maze.goal)) {
+      if (!samePoint(prior.path[prior.path.length - 1], maze.goal)) {
+        setEndedAt(now)
+        if (!busy) void checkPath(p, taken, back)
+      }
+    } else {
+      setEndedAt(null)
+    }
+  }
+
   const undo = () => {
     if (!maze || loadingMaze) return
     const last = marks[marks.length - 1]
@@ -212,7 +248,6 @@ export function useMazeGame() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // an open dialog (the Grover animation) owns the keyboard
       if (busy || document.querySelector('dialog[open]')) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return
@@ -239,7 +274,6 @@ export function useMazeGame() {
     setMaxQubits(SHAPES[shape].sizes[i].q)
   }
 
-  // Each shape has its own sizes, so switching shape also resets size and qubit limit.
   const changeShape = (next: Shape) => {
     const { sizes, defaultSize } = SHAPES[next]
     setShape(next)
@@ -250,11 +284,9 @@ export function useMazeGame() {
   const regenerate = () => setSeed(randomSeed())
 
   return {
-    // state
     shape, size, sizeIdx, maxQubits, maze, solution, roundIdx, busy, loadingMaze, error, verdict, path, groverPath,
     runs, atGoal, stepsTaken, stepsBack, startedAt, endedAt, canUndo: path.length > 1,
     canReset: path.length > 1 || stepsTaken > 0 || verdict !== null,
-    // actions
-    onCellClick, checkPath, solve, undo, resetPath, changeShape, changeSize, setMaxQubits, setRoundIdx, regenerate,
+    onCellClick, startDrag, dragThrough, checkPath, solve, undo, resetPath, changeShape, changeSize, setMaxQubits, setRoundIdx, regenerate,
   }
 }

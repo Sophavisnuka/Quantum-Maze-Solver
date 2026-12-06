@@ -1,5 +1,3 @@
-"""Grover round on a real Qiskit circuit, simulated with Aer."""
-
 from __future__ import annotations
 
 import logging
@@ -23,7 +21,7 @@ class QiskitEngine:
         size = 1 << n_qubits
         oracle_diag = np.ones(size)
         oracle_diag[marked] = -1
-        diffuser_diag = -np.ones(size)  # 2|0><0| - I (up to global phase)
+        diffuser_diag = -np.ones(size)
         diffuser_diag[0] = 1
         oracle = DiagonalGate(oracle_diag.tolist())
         diffuser = DiagonalGate(diffuser_diag.tolist())

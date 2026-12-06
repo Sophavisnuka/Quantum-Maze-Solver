@@ -11,7 +11,6 @@ interface Props {
 
 export default function SolutionPanel({ solution, maze }: Props) {
   const [watching, setWatching] = useState(false)
-  // The last round that measured the shortest route is the one that settled the answer.
   const finalRound = solution.rounds.reduce<number | null>(
     (best, r) => (r.found_length === solution.length ? r.round : best),
     null,

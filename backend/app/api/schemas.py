@@ -1,5 +1,3 @@
-"""Response models (the shape the frontend's `types.ts` expects)."""
-
 from __future__ import annotations
 
 from pydantic import BaseModel

@@ -1,5 +1,3 @@
-"""HTTP routes. Thin: validate input, call a service, shape the response."""
-
 from __future__ import annotations
 
 from fastapi import APIRouter

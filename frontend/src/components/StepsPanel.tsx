@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 interface Props {
   stepsTaken: number
   stepsBack: number
-  shortest: number | null // Grover's shortest route, once solved
+  shortest: number | null
   startedAt: number | null
   endedAt: number | null
 }

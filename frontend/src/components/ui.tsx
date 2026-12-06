@@ -32,7 +32,6 @@ export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   )
 }
 
-/** A small "?" button that opens a dialog explaining a setting. */
 export function HelpButton({ title, children }: { title: string; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -41,7 +40,6 @@ export function HelpButton({ title, children }: { title: string; children: React
     <>
       <button type="button" className="help-btn" aria-label={`What is ${title.toLowerCase()}?`}
         onClick={() => dialog.current?.showModal()}>?</button>
-      {/* a click that lands on the dialog itself (not its content) is a click on the backdrop */}
       <dialog ref={dialog} className="help-dialog" aria-labelledby={titleId}
         onClick={(e) => { if (e.target === e.currentTarget) close() }}>
         <div className="help-inner">

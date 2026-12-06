@@ -4,9 +4,7 @@ export interface SizeOption {
   label: string
   w: number
   h: number
-  /** Default qubit limit for this size. */
   q: number
-  /** Smallest qubit limit that can still encode this maze. */
   minQ?: number
 }
 

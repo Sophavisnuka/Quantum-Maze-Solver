@@ -19,8 +19,8 @@ def test_maze_shape():
     assert len(body["cells"]) == 6
     assert len(body["cells"][0]) == 8
     (sr, sc), (gr, gc) = body["start"], body["goal"]
-    assert sc in (0, 7)  # on a short side
-    assert (gr, gc) == (5 - sr, 7 - sc)  # mirrored through the centre
+    assert sc in (0, 7)
+    assert (gr, gc) == (5 - sr, 7 - sc)
     assert body["qubits"] <= 8
 
 
@@ -67,7 +67,6 @@ def test_star_maze_stays_inside_one_connected_shape_and_is_solvable():
     inside = {(r, c) for r in range(13) for c in range(13) if cells[r][c]}
     assert 0 < len(inside) < 13 * 13
 
-    # every cell of the shape is reachable from the start, and no opening leads outside it
     dirs = {1: (-1, 0), 2: (0, 1), 4: (1, 0), 8: (0, -1)}
     start = tuple(maze["start"])
     seen, stack = {start}, [start]
@@ -98,7 +97,7 @@ def test_star_regenerate_changes_orientation_and_ends():
         maze = client.get("/api/maze", params={**params, "seed": seed}).json()
         outlines.add(tuple(bool(m) for row in maze["cells"] for m in row))
         ends.add((tuple(maze["start"]), tuple(maze["goal"])))
-    assert len(outlines) == 4  # pointing up, right, down and left
+    assert len(outlines) == 4
     assert len(ends) > 8
 
 
@@ -112,7 +111,6 @@ def test_rectangle_regenerate_moves_start_and_exit():
 
 
 def test_solve_with_the_same_parameters_walks_the_maze_that_was_shown():
-    # 8x6 at 16 qubits cannot reach the qubit window, so the generator falls back to its closest fit
     dirs = {(-1, 0): 1, (0, 1): 2, (1, 0): 4, (0, -1): 8}
     for seed in range(0, 8 * 3989, 3989):
         params = {"width": 8, "height": 6, "seed": seed, "max_qubits": 16}
@@ -144,12 +142,12 @@ def test_template_is_one_connected_region_and_solvable(shape, width, height, qub
                     stack.append(nxt)
         assert seen == {(r, c) for r in range(height) for c in range(width) if cells[r][c]}
         assert goal in seen
-        if shape == "circle":  # both ends on the rim, on opposite sides
+        if shape == "circle":
             assert (start[0] + goal[0] - height + 1) ** 2 + (start[1] + goal[1] - width + 1) ** 2 <= 8
             assert all(0 in cells_around for cells_around in (
                 [cells[r + dr][c + dc] if 0 <= r + dr < height and 0 <= c + dc < width else 0
                  for dr, dc in dirs.values()] for r, c in (start, goal)))
-    assert len(ends) > 1  # regenerate moves the start and/or exit
+    assert len(ends) > 1
     body = client.get("/api/solve", params=params).json()
     assert body["verified"] is True
     assert tuple(body["path"][0]) == start and tuple(body["path"][-1]) == goal

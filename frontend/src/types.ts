@@ -7,18 +7,12 @@ export type Shape = 'rectangle' | 'star' | 'circle' | 'butterfly'
 export interface MazeData {
   width: number
   height: number
-  /** Missing when the backend is older than the frontend (it then sends a rectangle). */
   shape?: Shape
   seed: number
-  /** Added by the frontend: the seed and qubit limit this maze was requested with. */
   request?: { seed: number; maxQubits: number }
-  /**
-   * cells[r][c]: open sides as bits N=1, E=2, S=4, W=8 (a missing bit is a wall).
-   * 0 means the cell is outside the maze's shape.
-   */
   cells: number[][]
-  start: Pt // [row, col]
-  goal: Pt // [row, col]
+  start: Pt
+  goal: Pt
   qubits: number
   decision_nodes: number
 }
@@ -49,8 +43,7 @@ export interface Solution {
   qubits: number
   search_space: number
   valid_routes: number
-  engine?: 'qiskit'
-  /** Missing when the backend is older than the frontend. */
+  engine?: 'qiskit' | 'numpy'
   routes?: Route[]
   rounds: Round[]
   length: number
@@ -64,6 +57,5 @@ export interface Solution {
 export interface Verdict {
   ok: boolean
   text: string
-  /** Shortest route with no backward steps. */
   perfect?: boolean
 }

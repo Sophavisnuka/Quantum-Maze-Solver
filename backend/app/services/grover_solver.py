@@ -1,26 +1,3 @@
-"""Grover-based shortest route search (Durr-Hoyer style threshold descent).
-
-Encoding
---------
-A candidate is a bitstring of K bits (K qubits). Bit i is the choice taken at
-the i-th decision node of the walk (0 = first exit, 1 = second exit; the exit
-we came from is never offered). Once the goal is reached the remaining bits
-must be 0, so every route has exactly one encoding.
-
-Search
-------
-Round 1 marks every bitstring that reaches the goal. Grover amplifies them and
-we measure one route of length T. Round 2 marks only routes shorter than T, and
-so on. When nothing shorter exists the last route found is the shortest.
-
-The oracle is built classically from the maze (that is how Grover demos work:
-the circuit is a phase flip on the marked states), so this shows the algorithm
-faithfully but gives no real-world speed-up.
-
-The quantum part of each round runs as a Qiskit circuit on the Aer simulator
-(see `engines/qiskit_engine.py`), so this module only holds the search logic.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -32,19 +9,15 @@ import numpy as np
 from ..core.config import settings
 from ..domain.errors import NoRouteError, TooManyQubitsError
 from ..domain.maze import Maze
-from .engines import QiskitEngine
+from .engines import GroverEngine, pick_engine
 
-# uvicorn configures this logger, so INFO lines show in the server console
 log = logging.getLogger("uvicorn.error")
 
-_engine = QiskitEngine()
-
 INF = 1 << 30
-TOP_BARS = 12  # histogram bars returned per round
+TOP_BARS = 12
 
 
 def _walk_lengths(maze: Maze, k: int) -> np.ndarray:
-    """lengths[idx] = route length in cell moves for bitstring idx, or INF if invalid."""
     n = 1 << k
     lengths = np.full(n, INF, dtype=np.int64)
     exits = maze.exits
@@ -53,7 +26,7 @@ def _walk_lengths(maze: Maze, k: int) -> np.ndarray:
         node, came, total, ok = maze.start_node, -1, 0, True
         for i in range(k):
             if node == goal:
-                if idx >> i:  # padding bits after the goal must be zero
+                if idx >> i:
                     ok = False
                 break
             options = [e for e in exits[node] if e.edge_id != came]
@@ -71,7 +44,6 @@ def _walk_lengths(maze: Maze, k: int) -> np.ndarray:
 
 
 def _decode(maze: Maze, idx: int, k: int) -> list[tuple[int, int]]:
-    """Turn a bitstring into the list of cells visited (including the start)."""
     node, came = maze.start_node, -1
     cells = [maze.start]
     for i in range(k):
@@ -85,14 +57,14 @@ def _decode(maze: Maze, idx: int, k: int) -> list[tuple[int, int]]:
     return cells
 
 
-def solve(maze: Maze, shots: int | None = None) -> dict:
+def solve(maze: Maze, shots: int | None = None, engine: GroverEngine | None = None) -> dict:
     shots = shots or settings.shots
     k = maze.qubits_needed()
     if k > settings.max_qubits:
         raise TooManyQubitsError(f"This maze needs {k} qubits; the limit is {settings.max_qubits}.")
     n = max(k, 1)
     size = 1 << n
-    engine = _engine
+    engine = engine or pick_engine(n)
 
     t_start = time.perf_counter()
     log.info("[grover] start: %d qubits, search space %d, engine=%s", n, size, engine.name)
@@ -103,7 +75,7 @@ def solve(maze: Maze, shots: int | None = None) -> dict:
     best_idx: int | None = None
     rounds: list[dict] = []
     for round_no in range(1, 50):
-        shown_threshold = None if threshold == INF else threshold  # None = no result yet (shown as ∞)
+        shown_threshold = None if threshold == INF else threshold
         marked = np.flatnonzero(lengths < threshold)
         m = len(marked)
         if m == 0:
