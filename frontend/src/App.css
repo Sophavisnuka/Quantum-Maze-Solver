@@ -76,6 +76,10 @@ button.primary:hover:not(:disabled) { background: var(--accent-hover); border-co
 .data-table tbody tr.final td { font-weight: 600; }
 .data-table tbody tr.final td:first-child { box-shadow: none; }
 .data-table tbody tr.final { background: var(--sunken); }
+.data-table tbody tr.clickable { cursor: pointer; }
+.data-table tbody tr.selected { background: var(--sunken); }
+.data-table tbody tr.selected td { font-weight: 600; }
+.routes-scroll { max-height: 360px; overflow-y: auto; }
 
 .explain { margin-top: 16px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: transparent; font-size: .86rem; color: var(--muted); }
 .explain summary { display: flex; align-items: center; gap: 10px; padding: 12px 0; cursor: pointer; font-weight: 500; color: var(--text); list-style: none; }
