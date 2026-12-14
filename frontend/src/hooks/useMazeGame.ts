@@ -22,6 +22,7 @@ export function useMazeGame() {
   const [solution, setSolution] = useState<Solution | null>(null)
   const [showGrover, setShowGrover] = useState(false)
   const [roundIdx, setRoundIdx] = useState(0)
+  const [selectedBits, setSelectedBits] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [verdict, setVerdict] = useState<Verdict | null>(null)
@@ -44,6 +45,7 @@ export function useMazeGame() {
     setEndedAt(null)
     setVerdict(null)
     setShowGrover(false)
+    setSelectedBits(null)
   }
 
   useEffect(() => {
@@ -75,9 +77,17 @@ export function useMazeGame() {
     [maze, head, userSet, loadingMaze],
   )
   const groverPath = useMemo<Pt[]>(
-    () => (showGrover && solution ? solution.path : []),
-    [showGrover, solution],
+    () => {
+      if (!showGrover || !solution) return []
+      return solution.routes?.find((r) => r.bits === selectedBits)?.path ?? solution.path
+    },
+    [showGrover, solution, selectedBits],
   )
+
+  const selectRoute = (bits: string) => {
+    setSelectedBits(bits)
+    setShowGrover(true)
+  }
 
   const runGrover = useCallback(async (): Promise<Solution | null> => {
     if (!maze) return null
@@ -284,9 +294,9 @@ export function useMazeGame() {
   const regenerate = () => setSeed(randomSeed())
 
   return {
-    shape, size, sizeIdx, maxQubits, maze, solution, roundIdx, busy, loadingMaze, error, verdict, path, groverPath,
+    shape, size, sizeIdx, maxQubits, maze, solution, roundIdx, selectedBits, busy, loadingMaze, error, verdict, path, groverPath,
     runs, atGoal, stepsTaken, stepsBack, startedAt, endedAt, canUndo: path.length > 1,
     canReset: path.length > 1 || stepsTaken > 0 || verdict !== null,
-    onCellClick, startDrag, dragThrough, checkPath, solve, undo, resetPath, changeShape, changeSize, setMaxQubits, setRoundIdx, regenerate,
+    onCellClick, startDrag, dragThrough, checkPath, solve, undo, resetPath, changeShape, changeSize, setMaxQubits, setRoundIdx, selectRoute, regenerate,
   }
 }

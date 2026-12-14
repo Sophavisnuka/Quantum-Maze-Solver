@@ -147,7 +147,7 @@ export default function App() {
                 </section>
               </div>
             )}
-            {active === 'result' && solution && maze && <SolutionPanel solution={solution} maze={maze} />}
+            {active === 'result' && solution && maze && <SolutionPanel solution={solution} maze={maze} selectedBits={game.selectedBits ?? solution.bitstring} onSelectRoute={game.selectRoute} />}
             {active === 'circuit' && solution && (
               <CircuitPanel solution={solution} roundIdx={game.roundIdx} onRoundChange={game.setRoundIdx} />
             )}

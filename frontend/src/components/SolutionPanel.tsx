@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { MazeData, Solution } from '../types'
 import { fmtTime } from '../utils/format'
 import GroverAnimation from './GroverAnimation'
@@ -7,13 +7,15 @@ import { Card, Icon, Metric } from './ui'
 interface Props {
   solution: Solution
   maze: MazeData
+  selectedBits: string
+  onSelectRoute: (bits: string) => void
 }
 
-export default function SolutionPanel({ solution, maze }: Props) {
+export default function SolutionPanel({ solution, maze, selectedBits, onSelectRoute }: Props) {
   const [watching, setWatching] = useState(false)
-  const finalRound = solution.rounds.reduce<number | null>(
-    (best, r) => (r.found_length === solution.length ? r.round : best),
-    null,
+  const routes = useMemo(
+    () => [...(solution.routes ?? [])].sort((x, y) => x.length - y.length || x.bits.localeCompare(y.bits)),
+    [solution],
   )
 
   const watch = solution.routes && (
@@ -52,25 +54,26 @@ export default function SolutionPanel({ solution, maze }: Props) {
         <code className="bits">{solution.bitstring}</code>
       </p>
 
-      <h3 className="section-title">Grover search rounds</h3>
-      <div className="table-scroll">
+      <h3 className="section-title">Routes to the exit</h3>
+      <p className="hint">Click a route to show it on the maze.</p>
+      <div className="table-scroll routes-scroll">
         <table className="data-table">
           <thead>
-            <tr><th>Round</th><th>Marks routes shorter than</th><th>Marked</th><th>Grover iterations</th><th>P(marked)</th><th>Measured route</th><th>Time</th></tr>
+            <tr><th>Bitstring</th><th>Steps</th></tr>
           </thead>
           <tbody>
-            {solution.rounds.map((r) => (
-              <tr key={r.round} className={r.round === finalRound ? 'final' : undefined}>
+            {routes.map((r) => (
+              <tr
+                key={r.bits}
+                className={`clickable${r.bits === selectedBits ? ' selected' : ''}`}
+                onClick={() => onSelectRoute(r.bits)}
+                aria-selected={r.bits === selectedBits}
+              >
+                <td><code className="bits">{r.bits}</code></td>
                 <td>
-                  {r.round}
-                  {r.round === finalRound && <span className="badge ok" title="This round measured the shortest route"><Icon name="check" size={12} />shortest</span>}
+                  {r.length === solution.length && <span className="badge ok" title="Shortest route"><Icon name="check" size={12} />shortest</span>}
+                  {r.length}
                 </td>
-                <td>{r.threshold ?? '∞'}</td>
-                <td>{r.marked}</td>
-                <td>{r.iterations}</td>
-                <td>{(r.p_marked * 100).toFixed(0)}%</td>
-                <td>{r.found_length ?? '–'} steps</td>
-                <td>{r.time_ms != null ? fmtTime(r.time_ms) : '–'}</td>
               </tr>
             ))}
           </tbody>
