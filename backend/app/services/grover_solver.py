@@ -17,6 +17,10 @@ INF = 1 << 30
 TOP_BARS = 12
 
 
+def search_qubits(maze: Maze) -> int:
+    return maze.min_hops_of_shortest() + settings.spare_qubits
+
+
 def _walk_lengths(maze: Maze, k: int) -> np.ndarray:
     n = 1 << k
     lengths = np.full(n, INF, dtype=np.int64)
@@ -59,7 +63,7 @@ def _decode(maze: Maze, idx: int, k: int) -> list[tuple[int, int]]:
 
 def solve(maze: Maze, shots: int | None = None, engine: GroverEngine | None = None) -> dict:
     shots = shots or settings.shots
-    k = maze.qubits_needed()
+    k = search_qubits(maze)
     if k > settings.max_qubits:
         raise TooManyQubitsError(f"This maze needs {k} qubits; the limit is {settings.max_qubits}.")
     n = max(k, 1)

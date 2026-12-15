@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from ..services import maze_service
+from ..services.grover_solver import search_qubits
 from .deps import MazeQuery
 from .schemas import HealthResponse, MazeResponse
 
@@ -25,7 +26,7 @@ def get_maze(p: MazeQuery):
         "cells": maze.open_masks(),
         "start": list(maze.start),
         "goal": list(maze.goal),
-        "qubits": maze.qubits_needed(),
+        "qubits": search_qubits(maze),
         "decision_nodes": len(maze.nodes),
     }
 
